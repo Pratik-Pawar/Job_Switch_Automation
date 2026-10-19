@@ -1,0 +1,6 @@
+playwright
+langchain
+langchain-google-genai
+langchain-ollama
+sqlalchemy
+pypdf

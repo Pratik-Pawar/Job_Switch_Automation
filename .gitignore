@@ -1,0 +1,41 @@
+# Python bytecode and virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Test, coverage, and build artifacts
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Local database and application data
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+/data/
+
+# Personal profile, resume, and browser authentication data
+/user-profile.*
+/resume.pdf
+/resumes/
+/.auth/
+/playwright/.auth/
+
+# Logs and local editor/OS files
+*.log
+.DS_Store
+.idea/
+.vscode/
