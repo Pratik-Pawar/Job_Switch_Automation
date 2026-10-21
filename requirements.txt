@@ -4,3 +4,4 @@ langchain-google-genai
 langchain-ollama
 sqlalchemy
 pypdf
+pydantic-settings
