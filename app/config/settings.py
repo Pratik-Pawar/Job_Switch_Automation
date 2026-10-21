@@ -1,8 +1,9 @@
 """Load application settings and secrets from environment variables and .env."""
 
 from pathlib import Path
+from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,6 +15,10 @@ class Settings(BaseSettings):
     """Application settings sourced from the environment or sibling .env file."""
 
     google_api_key: SecretStr | None = None
+    browser_type: Literal["chrome", "firefox"] = "chrome"
+    headless: bool = False
+    default_timeout_ms: int = Field(default=10_000, gt=0)
+    navigation_timeout_ms: int = Field(default=60_000, gt=0)
 
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,

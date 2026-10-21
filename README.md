@@ -41,6 +41,17 @@ python poc/naukri_export_jobs.py
 
 The script opens a visible browser and pauses so the user can sign in if needed. It visits the configured search URL, reads the result cards, opens each job detail page, and writes timestamped CSV and JSON files beside the script using the same timestamp. It does not submit applications. If Naukri.com shows a CAPTCHA or access warning, the script stops rather than attempting to bypass it. See [`poc/naukri-search-poc.md`](poc/naukri-search-poc.md) for observed selectors and details.
 
+### Initialize the local database
+
+From the repository root, install the Python dependencies and initialize the SQLite database:
+
+```bash
+python -m pip install -r requirements.txt
+python -c "from app.database.session import initialize_database; initialize_database()"
+```
+
+This creates `data/database.db` and the tables defined by the SQLAlchemy models. The database is local and is excluded from Git.
+
 To understand the current plan, start with:
 
 1. [`doc/project-overview.md`](doc/project-overview.md) for the project purpose and feature scope.
