@@ -14,23 +14,7 @@ Automating a job platform may result in warnings or account restrictions. The pr
 
 ## Repository structure
 
-```text
-job_search_automation/
-├── .gitignore                  # Excludes local data, secrets, and generated artifacts
-├── AGENTS.md                   # Project-specific OpenCode instructions
-├── doc/
-│   ├── architecture.md       # Planned components, technologies, and execution flows
-│   └── project-overview.md   # Project purpose, Phase 1 features, and future scope
-├── poc/
-│   ├── naukri_export_jobs.py # POC exporter for Naukri search results and job details
-│   ├── naukri-search-poc.md  # Observed selectors, search URL, and POC instructions
-│   └── naukri-search-results-page1.json # Captured search-result card data
-├── README.md                 # Project introduction and repository guide
-├── requirements.txt           # Unpinned Python dependencies
-└── opencode.json              # OpenCode configuration
-```
-
-Generated POC CSV and JSON exports are written into `poc/` and excluded from Git. The main application modules, tests, user profile, resume, and SQLite database have not been created yet.
+The Python application package is `app/`; project documentation is in `doc/`, and the Naukri.com proof of concept is in `poc/`. Local inputs and generated runtime files belong in `data/`, `reports/`, and `logs/` and should not be committed. See [`doc/folder-structure.md`](doc/folder-structure.md) for the detailed layout, folder responsibilities, and current versus planned files.
 
 ## Planned technology
 
@@ -61,6 +45,7 @@ To understand the current plan, start with:
 
 1. [`doc/project-overview.md`](doc/project-overview.md) for the project purpose and feature scope.
 2. [`doc/architecture.md`](doc/architecture.md) for the planned technologies, components, and workflows.
+3. [`doc/folder-structure.md`](doc/folder-structure.md) for the detailed repository layout.
 
 Full application setup and run instructions will be added as the main application is implemented.
 

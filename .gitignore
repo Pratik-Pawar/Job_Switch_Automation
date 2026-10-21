@@ -26,6 +26,8 @@ dist/
 *.sqlite3
 *.db-journal
 /data/
+/reports/
+/logs/
 
 # Personal profile, resume, and browser authentication data
 /user-profile.*
