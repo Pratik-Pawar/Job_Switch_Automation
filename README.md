@@ -2,7 +2,7 @@
 
 Job Search Automation is a planned personal AI agent for finding and applying to relevant jobs. The first release is intended to support Naukri.com through a terminal-based Python application, browser automation, local job storage, and cloud-hosted language models.
 
-The project is currently in its documentation and planning stage. No application code, dependency manifest, or runnable entry point exists yet.
+The main application is still in the planning stage. A small Naukri.com browser-automation POC is available in `poc/`; it exports the visible search results and job details to a timestamped CSV. It is not yet the full AI job-search application.
 
 ## Project status and scope
 
@@ -16,38 +16,53 @@ Automating a job platform may result in warnings or account restrictions. The pr
 
 ```text
 job_search_automation/
+├── .gitignore                  # Excludes local data, secrets, and generated artifacts
+├── AGENTS.md                   # Project-specific OpenCode instructions
 ├── doc/
 │   ├── architecture.md       # Planned components, technologies, and execution flows
 │   └── project-overview.md   # Project purpose, Phase 1 features, and future scope
+├── poc/
+│   ├── naukri_export_jobs.py # POC exporter for Naukri search results and job details
+│   ├── naukri-search-poc.md  # Observed selectors, search URL, and POC instructions
+│   └── naukri-search-results-page1.json # Captured search-result card data
 ├── README.md                 # Project introduction and repository guide
+├── requirements.txt           # Unpinned Python dependencies
 └── opencode.json              # OpenCode configuration
 ```
 
-This tree reflects the files currently present. Application modules, tests, user profile, resume, database, and dependency files have not been created yet.
+Generated POC CSV and JSON exports are written into `poc/` and excluded from Git. The main application modules, tests, user profile, resume, and SQLite database have not been created yet.
 
 ## Planned technology
 
-The following technologies are planned, but are not currently installed or declared as project dependencies:
+The following technologies are included in the current dependency list or planned for the application:
 
 - **Python** for the application.
-- **Playwright** for browser automation.
+- **Playwright** for browser automation; used by the current POC.
 - **SQLite** for local persistence. SQLite is part of Python's standard library; no separate database server is planned.
 - **LangChain** to connect the application to cloud-hosted LLMs.
 - **Cloud LLM providers**, initially targeting free service tiers. The provider and model should be selectable through configuration; exact providers and SDKs are undecided.
 - **PDF resume** as a user-provided file stored separately in the project folder.
 
-The Python version, package versions, provider adapters, configuration format, and profile-template format will be selected during implementation.
+Dependencies are unpinned in `requirements.txt`. The Python version, provider adapters, configuration format, and profile-template format remain to be selected during implementation.
 
 ## Setup and running
 
-There is no application to install or run yet. This repository currently contains project documentation only; it does not have a `pyproject.toml`, `requirements.txt`, or application entry point. Therefore, dependency-installation and run commands are not available at this stage.
+The main application is not available yet. The Naukri.com POC can be run with Python and Playwright:
+
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+python poc/naukri_export_jobs.py
+```
+
+The script opens a visible browser and pauses so the user can sign in if needed. It visits the configured search URL, reads the result cards, opens each job detail page, and writes timestamped CSV and JSON files beside the script using the same timestamp. It does not submit applications. If Naukri.com shows a CAPTCHA or access warning, the script stops rather than attempting to bypass it. See [`poc/naukri-search-poc.md`](poc/naukri-search-poc.md) for observed selectors and details.
 
 To understand the current plan, start with:
 
 1. [`doc/project-overview.md`](doc/project-overview.md) for the project purpose and feature scope.
 2. [`doc/architecture.md`](doc/architecture.md) for the planned technologies, components, and workflows.
 
-Setup and run instructions will be added when the initial Python application and dependency definitions are created.
+Full application setup and run instructions will be added as the main application is implemented.
 
 ## Contributions and changes
 
