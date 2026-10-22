@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,11 +14,32 @@ ENV_FILE = PROJECT_ROOT.parent / ".env"
 class Settings(BaseSettings):
     """Application settings sourced from the environment or sibling .env file."""
 
+    naukri_job_search_string: str = Field(min_length=1)
+    naukri_experience_years: int | None = Field(default=None, ge=0)
+    naukri_location: str | None = None
+
     google_api_key: SecretStr | None = None
     browser_type: Literal["chrome", "firefox"] = "chrome"
     headless: bool = False
     default_timeout_ms: int = Field(default=10_000, gt=0)
     navigation_timeout_ms: int = Field(default=60_000, gt=0)
+
+    @field_validator("naukri_job_search_string")
+    @classmethod
+    def validate_naukri_job_search_string(cls, value: str) -> str:
+        """Reject empty or whitespace-only required search strings."""
+        value = value.strip()
+        if not value:
+            raise ValueError("naukri_job_search_string must not be empty")
+        return value
+
+    @field_validator("naukri_location")
+    @classmethod
+    def normalize_naukri_location(cls, value: str | None) -> str | None:
+        """Normalize a supplied optional location; treat blank as unset."""
+        if value is None:
+            return None
+        return value.strip() or None
 
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,

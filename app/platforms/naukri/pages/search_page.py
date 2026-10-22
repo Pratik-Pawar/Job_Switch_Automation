@@ -79,7 +79,11 @@ class SearchPage:
     def select_experience(self, years: int) -> None:
         """Select experience from the custom dropdown (0 selects Fresher)."""
         self.experience.locator.click()
-        option = "Fresher" if years == 0 else f"{years} years"
+        option = (
+            "Fresher"
+            if years == 0
+            else f"{years} year{'s' if years != 1 else ''}"
+        )
         self.page.locator("#sa-dd-scrollexpereinceDD").get_by_text(
             option, exact=True
         ).click()
