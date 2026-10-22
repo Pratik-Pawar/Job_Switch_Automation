@@ -3,7 +3,7 @@
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import Iterator
+from typing import Generator
 
 from playwright.sync_api import Page, sync_playwright
 
@@ -14,7 +14,7 @@ TRACE_DIR = PROJECT_ROOT / "logs" / "trace"
 
 
 @contextmanager
-def open_browser_page() -> Iterator[Page]:
+def open_browser_page() -> Generator[Page, None, None]:
     """Yield a page configured from application settings and close it on exit."""
     TRACE_DIR.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now().astimezone().strftime("%Y-%m-%d_%H-%M-%S_%f")
