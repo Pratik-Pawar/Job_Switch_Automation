@@ -1,65 +1,49 @@
 # Job Search Automation
 
-Job Search Automation is a planned personal AI agent for finding and applying to relevant jobs. The first release is intended to support Naukri.com through a terminal-based Python application, browser automation, local job storage, and cloud-hosted language models.
+Job Search Automation is a personal Python application for collecting Naukri.com job listings into a local SQLite database. The current executable workflow searches Naukri, visits job detail pages, parses listing data, and stores new jobs while refreshing selected normalized fields for previously stored URLs.
 
-The main application is still in the planning stage. A small Naukri.com browser-automation POC is available in `poc/`; it exports the visible search results and job details to a timestamped CSV. It is not yet the full AI job-search application.
+The broader AI-assisted job matching and application product remains the project plan. See [`doc/current-implementation.md`](doc/current-implementation.md) for what is implemented today and what remains, and see [`doc/project-overview.md`](doc/project-overview.md) and [`doc/architecture.md`](doc/architecture.md) for the intended complete product.
 
-## Project status and scope
+## Current workflow
 
-The initial product is planned to let a user start a job-search session manually, sign in to Naukri.com in an opened browser, collect and deduplicate jobs, and use AI to assess and rank them against a user profile and PDF resume. The user will review the results and confirm which jobs to apply to. If an application question cannot be answered from available information, the agent will ask the user in the terminal.
-
-The app is intended for personal use and will not run on a schedule or in the background. Project data, including a SQLite database and resume, is planned to remain in the project folder. Additional job platforms and company career portals are future scope.
-
-Automating a job platform may result in warnings or account restrictions. The project is intended to use conservative pacing and user confirmation, and must not bypass platform protections. A CAPTCHA, block, or anti-automation warning should stop the affected workflow.
-
-## Repository structure
-
-The Python application package is `app/`; project documentation is in `doc/`, and the Naukri.com proof of concept is in `poc/`. Local inputs and generated runtime files belong in `data/`, `reports/`, and `logs/` and should not be committed. See [`doc/folder-structure.md`](doc/folder-structure.md) for the detailed layout, folder responsibilities, and current versus planned files.
-
-## Planned technology
-
-The following technologies are included in the current dependency list or planned for the application:
-
-- **Python** for the application.
-- **Playwright** for browser automation; used by the current POC.
-- **SQLite** for local persistence. SQLite is part of Python's standard library; no separate database server is planned.
-- **LangChain** to connect the application to cloud-hosted LLMs.
-- **Cloud LLM providers**, initially targeting free service tiers. The provider and model should be selectable through configuration; exact providers and SDKs are undecided.
-- **PDF resume** as a user-provided file stored separately in the project folder.
-
-Dependencies are unpinned in `requirements.txt`. The Python version, provider adapters, configuration format, and profile-template format remain to be selected during implementation.
-
-## Setup and running
-
-The main application is not available yet. The Naukri.com POC can be run with Python and Playwright:
-
-```bash
-python -m pip install playwright
-python -m playwright install chromium
-python poc/naukri_export_jobs.py
-```
-
-The script opens a visible browser and pauses so the user can sign in if needed. It visits the configured search URL, reads the result cards, opens each job detail page, and writes timestamped CSV and JSON files beside the script using the same timestamp. It does not submit applications. If Naukri.com shows a CAPTCHA or access warning, the script stops rather than attempting to bypass it. See [`poc/naukri-search-poc.md`](poc/naukri-search-poc.md) for observed selectors and details.
-
-### Initialize the local database
-
-From the repository root, install the Python dependencies and initialize the SQLite database:
+Run the application from the repository root:
 
 ```bash
 python -m pip install -r requirements.txt
-python -c "from app.database.session import initialize_database; initialize_database()"
+python -m playwright install chromium
+NAUKRI_JOB_SEARCH_STRING="Python Developer" python -m app
 ```
 
-This creates `data/database.db` and the tables defined by the SQLAlchemy models. The database is local and is excluded from Git.
+`NAUKRI_JOB_SEARCH_STRING` is required. The application opens a visible Chromium browser by default, searches Naukri, processes up to 20 jobs by default, and stores them in `data/database.db`. It creates missing database tables at startup. The browser is closed when collection finishes and a Playwright trace is written under `logs/trace/`.
 
-To understand the current plan, start with:
+Optional settings are read from environment variables:
 
-1. [`doc/project-overview.md`](doc/project-overview.md) for the project purpose and feature scope.
-2. [`doc/architecture.md`](doc/architecture.md) for the planned technologies, components, and workflows.
-3. [`doc/folder-structure.md`](doc/folder-structure.md) for the detailed repository layout.
+| Variable | Default | Purpose |
+|---|---:|---|
+| `NAUKRI_EXPERIENCE_YEARS` | unset | Search experience filter; `0` selects fresher. |
+| `NAUKRI_LOCATION` | unset | Search location. |
+| `NAUKRI_MAX_JOB_FETCH` | `20` | Maximum unique jobs to fetch per run; must be positive. |
+| `BROWSER_TYPE` | `chrome` | Browser choice (`chrome` or `firefox`). |
+| `HEADLESS` | `false` | Run the browser headlessly when enabled. |
+| `DEFAULT_TIMEOUT_MS` | `10000` | Default Playwright action timeout. |
+| `NAVIGATION_TIMEOUT_MS` | `60000` | Playwright navigation timeout. |
 
-Full application setup and run instructions will be added as the main application is implemented.
+The current browser workflow uses a fresh browser context and does not persist sign-in state or pause for a manual sign-in step. If Naukri displays a CAPTCHA, access block, or recognized security warning, the workflow stops without attempting to bypass it. Individual job detail failures are stored as partial fetches; completed collection results are persisted afterward.
 
-## Contributions and changes
+## Data and implementation notes
 
-As implementation progresses, update this README and the documents in `doc/` so that project structure, setup instructions, dependencies, and supported workflows remain accurate.
+- The database path is `data/database.db`; it is local runtime data and is not committed.
+- On startup, `initialize_database()` creates missing tables from the SQLAlchemy models. It does not alter existing tables to add newly introduced columns.
+- Search results are paginated as needed to meet the configured fetch limit. A two-second pause is used between detail-page fetches.
+- Repeated job URLs are not inserted again. The current refresh logic updates selected normalized fields; see the limitations in [`doc/current-implementation.md`](doc/current-implementation.md).
+- The current application does not perform AI matching/ranking, submit applications, read a profile or resume, or maintain a question bank or resumable workflow state.
+
+## Repository docs
+
+- [`doc/current-implementation.md`](doc/current-implementation.md) — implemented features, current behavior, and remaining work.
+- [`doc/database-schema.md`](doc/database-schema.md) — current `jobs` schema and planned data entities.
+- [`doc/folder-structure.md`](doc/folder-structure.md) — current repository layout.
+- [`doc/locator-metadata.md`](doc/locator-metadata.md) — page-object locator metadata and repair guidance.
+- [`doc/project-overview.md`](doc/project-overview.md) and [`doc/architecture.md`](doc/architecture.md) — complete product plan and target architecture.
+
+Project data, browser traces, and generated reports are local runtime artifacts. Follow [`AGENTS.md`](AGENTS.md) when making repository changes.

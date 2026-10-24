@@ -229,11 +229,11 @@ def _store_new_jobs(records: list[dict[str, Any]]) -> tuple[int, int]:
 
 
 def search_and_fetch_jobs() -> dict[str, int]:
-    """Search using settings, fetch first-page job details, and store new jobs.
+    """Search using settings, fetch paginated job details, and persist results.
 
     ``naukri_job_search_string`` is required. Experience and location are only
     filled when their optional settings are configured. This standalone node
-    currently has no graph state; it returns only a small execution summary.
+    currently has no graph state; it returns a collection/persistence summary.
     """
     max_jobs = settings.naukri_max_job_fetch
     records: list[dict[str, Any]] = []

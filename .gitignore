@@ -35,8 +35,6 @@ dist/
 /resumes/
 /.auth/
 /playwright/.auth/
-/poc/naukri_jobs_*.csv
-/poc/naukri_jobs_*.json
 
 # Logs and local editor/OS files
 *.log

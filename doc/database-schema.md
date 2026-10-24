@@ -1,11 +1,11 @@
-# Database Schema — Initial Design
+# Database Schema — Current `jobs` Table and Planned Entities
 
-This document describes the proposed local SQLite database for Job Search Automation. It defines the `jobs` table in detail and summarizes the other records the application is expected to need. This is a design document; the schema has not yet been implemented.
+The `jobs` table described below is implemented as a SQLAlchemy model and stored in the local SQLite database. The other entities in this document are still part of the planned product design and do not currently have corresponding models or tables.
 
 ## Design principles
 
 - Use SQLite in the project’s local data area, accessed through SQLAlchemy.
-- Keep collected job facts separate from AI assessments and application activity.
+- Keep collected job facts separate from planned AI assessments and application activity.
 - Give each job listing one record. For the initial Naukri.com integration, `job_url` is unique and is the duplicate-detection key.
 - Store lists and grouped values as JSON-compatible columns. This allows fields such as locations and skills to remain separate values instead of concatenated text.
 - Keep the editable question bank in a human-readable file, not in a database table.
@@ -20,11 +20,11 @@ erDiagram
     APPLICATIONS ||--o{ APPLICATION_RESPONSES : records
 ```
 
-The question bank is a separate user-editable file. LangGraph checkpoint data is managed by its checkpoint mechanism; an additional workflow table is only needed if the app requires separate user-facing run history.
+The diagram describes the planned data model, not the current database. Only `jobs` is implemented. The question bank file and workflow checkpointing are also planned, not implemented.
 
 ## `jobs` table
 
-One row represents one job listing collected from a platform. The table stores source information and the latest successfully collected details. AI scores and application status do **not** belong in this table because they can change independently of the listing.
+One row represents one job listing collected from a platform. The current collector inserts job details and refreshes a limited set of normalized fields when it sees an existing URL. AI scores and application status do **not** belong in this table because they can change independently of the listing.
 
 | Column | SQLAlchemy / SQLite type | Required | Description |
 |---|---|---:|---|
@@ -59,7 +59,7 @@ One row represents one job listing collected from a platform. The table stores s
 | `other_details` | JSON | Yes | Additional structured details not represented by dedicated columns; may be empty. |
 | `education` | JSON | Yes | Education requirements as separate values; may be empty. |
 | `key_skills` | JSON | Yes | Individual key skills as a list; may be empty. |
-| `fetch_status` | String / TEXT | Yes | Status of the latest detail fetch, such as complete or partial. Exact values will be set during implementation. |
+| `fetch_status` | String / TEXT | Yes | Detail-fetch status. The model default is `pending`; the collector records `complete` when a description is present and `partial` when detail retrieval is incomplete or the description is absent. |
 | `fetch_error` | Text | No | Error information if the latest detail fetch failed or was incomplete. |
 | `first_seen_at` | DateTime | Yes | When this listing was first collected. |
 | `last_seen_at` | DateTime | Yes | When this listing was most recently seen. |
@@ -70,7 +70,7 @@ One row represents one job listing collected from a platform. The table stores s
 
 `job_url` should have a database-level unique constraint. Before storing a listing, the application can check for that URL; the unique constraint also protects against duplicates if an application-level check misses one.
 
-If a previously stored URL is found again, update its latest collected details and `last_seen_at` rather than inserting another job. Preserve its `id` and `first_seen_at`, so related assessments and application records remain associated with the same job.
+The collector uses the unique `job_url` to avoid inserting a duplicate. For a previously stored URL, it currently refreshes only `experience_text`, the experience bounds, `is_walk_in_drive`, `work_mode`, normalized salary fields, and `posted_at` when the new parsed value is non-null. For walk-in listings, it may clear invalid prior experience values. It does not currently refresh the other stored listing/detail fields or update `last_seen_at`. A changed normalized field can cause SQLAlchemy to update `updated_at`; an unchanged row is left as-is. New records receive the model/database timestamp defaults.
 
 Salary amounts are normalized to base currency units (for example, `8-18 Lacs PA` becomes `800000-1800000` INR) and paired with `salary_period`; keep `salary_text` even when a value cannot be parsed. Relative posting labels produce an approximate `posted_at`, with `posted_text` retained as the source value. Experience ranges similarly keep both parsed values and the original text because listing metadata and description text can disagree.
 
@@ -96,10 +96,15 @@ Stores the application questions and answers used for a specific application. It
 
 The question bank remains a separate human-readable file that the user can edit directly. The application can read it to find reusable answers and write a new entry when the user chooses to save an answer. Its file format and exact structure are still to be decided.
 
-## Still to decide during implementation
+## Current database initialization and limitations
 
-- Exact SQLAlchemy model definitions, nullability, and JSON field shapes.
-- The normalized salary unit and parsing rules.
-- The set of accepted `fetch_status` values.
+- `app/__main__.py` calls `initialize_database()` before running the collector.
+- `initialize_database()` creates the database directory and missing tables with SQLAlchemy `create_all()`. It does not drop, replace, or alter existing tables.
+- There is no migration system. A fresh database receives the current model columns, but an existing table missing a newly added column is not upgraded automatically.
+- The implemented `jobs` table is defined in `app/database/models/job.py`. The other entities below remain planned and are not created at startup.
+
+## Still to decide for the planned entities
+
 - How profile versions or fingerprints are identified for assessment runs.
-- Whether explicit database migrations are needed as the schema evolves.
+- Exact schemas and lifecycle rules for assessments, applications, and responses.
+- Question-bank file format and workflow-state/checkpoint representation.
