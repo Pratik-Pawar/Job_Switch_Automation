@@ -37,6 +37,19 @@ class JobDetailPage:
                 "associated with this job, not that later company-profile link."
             ),
         )
+        self.experience = LocatorSpec(
+            locator=page.locator('[class*="jhc__exp__"]'),
+            name="job_detail_experience",
+            description="Experience requirement in the job-detail header",
+            element_type="text",
+            identity=(
+                "The experience range is shown in the compact job-header summary "
+                "directly beneath the title and company block. It is the dedicated "
+                "experience item beside the salary and location items, before the "
+                "Job description section. Read this header value rather than dates "
+                "or experience-like numbers in a walk-in event schedule."
+            ),
+        )
         self.description = LocatorSpec(
             locator=page.locator('[class*="dang-inner-html"]'),
             name="job_description",
@@ -119,6 +132,7 @@ class JobDetailPage:
             "company_url": self.company.locator.first.get_attribute("href")
             if self.company.locator.count()
             else "",
+            "experience": self._first_text(self.experience.locator),
             "location": self._first_text(self.location.locator),
             "header_summary": main_text.split("Job description", 1)[0].strip(),
             "description": self._first_text(self.description.locator),

@@ -2,7 +2,19 @@
 
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, Float, Integer, JSON, Numeric, String, Text, UniqueConstraint, func, text
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Float,
+    Integer,
+    JSON,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.models.base import Base
@@ -31,6 +43,9 @@ class Job(Base):
     experience_min_years: Mapped[float | None] = mapped_column(Float)
     experience_max_years: Mapped[float | None] = mapped_column(Float)
     experience_text: Mapped[str | None] = mapped_column(Text)
+    is_walk_in_drive: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("0")
+    )
 
     locations: Mapped[list[str]] = mapped_column(
         JSON, nullable=False, default=list, server_default=text("'[]'")

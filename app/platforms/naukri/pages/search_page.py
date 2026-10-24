@@ -58,7 +58,7 @@ class SearchPage:
             ),
         )
         self.search_button = LocatorSpec(
-            locator=page.get_by_text("Search", exact=True),
+            locator=page.locator(".qsbSubmit"),
             name="search_submit",
             description="Submits the job search form",
             element_type="clickable text",

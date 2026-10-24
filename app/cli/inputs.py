@@ -1,9 +1,9 @@
-"""Reusable, validated terminal prompts."""
+"""Reusable, validated terminal input helpers."""
 
 from collections.abc import Sequence
 
 
-def prompt_for_option(description: str, options: Sequence[str]) -> str:
+def get_option(description: str, options: Sequence[str]) -> str:
     """Display numbered options and return the selected option.
 
     The user must enter a displayed option number. Invalid input is explained
@@ -40,7 +40,7 @@ def prompt_for_option(description: str, options: Sequence[str]) -> str:
         print(f"Please enter a number from 1 to {len(choices)}.")
 
 
-def prompt_for_text(description: str) -> str:
+def get_non_empty_text(description: str) -> str:
     """Display a question and return a non-empty, whitespace-trimmed answer."""
     question = description.strip()
     if not question:
@@ -54,7 +54,7 @@ def prompt_for_text(description: str) -> str:
         print("Your answer cannot be empty. Please enter a response.")
 
 
-def prompt_for_int(
+def get_integer(
     description: str,
     min_value: int | None = None,
     max_value: int | None = None,

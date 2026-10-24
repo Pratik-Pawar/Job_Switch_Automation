@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     naukri_job_search_string: str = Field(min_length=1)
     naukri_experience_years: int | None = Field(default=None, ge=0)
     naukri_location: str | None = None
+    naukri_max_job_fetch: int = Field(default=20, gt=0)
 
     google_api_key: SecretStr | None = None
     browser_type: Literal["chrome", "firefox"] = "chrome"
