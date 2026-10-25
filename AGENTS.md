@@ -15,3 +15,11 @@
 - This includes all writes and schema changes, even when they are not destructive: `INSERT`, `UPDATE`, `DELETE`, upserts/replacements, table creation or alteration, migrations, imports, sequence changes, and equivalent ORM or application-level operations.
 - Before asking for confirmation, state what database and data will be affected and what the operation will do. Proceed only after the user explicitly confirms.
 - Read-only queries, such as `SELECT`, may be run without this confirmation.
+
+## AI learning and learner-led implementation
+
+- The user is learning generative AI and agentic AI, and this project is part of that learning process.
+- Do not directly implement GenAI/agentic-AI features, including LangGraph graphs, LLM calls/integrations, or other code directly involving AI behavior. Do not provide code, pseudocode, or implementation hints for these areas unless the user explicitly asks for them.
+- For GenAI/agentic-AI topics, discuss high-level system behavior, architecture, and how components interact. Leave the AI-specific implementation for the user to write by hand.
+- Provide an LLM system prompt when the user requests one.
+- Non-AI code, such as Playwright automation, deterministic parsing, and supporting scripts, may be implemented normally. For mixed tasks, implement only the non-AI portions unless the user specifically requests AI implementation help.

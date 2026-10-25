@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     naukri_experience_years: int | None = Field(default=None, ge=0)
     naukri_location: str | None = None
     naukri_max_job_fetch: int = Field(default=20, gt=0)
+    resume_pdf_path: Path = PROJECT_ROOT / "data" / "user_data" / "resume.pdf"
 
     google_api_key: SecretStr | None = None
     browser_type: Literal["chrome", "firefox"] = "chrome"
@@ -41,6 +42,13 @@ class Settings(BaseSettings):
         if value is None:
             return None
         return value.strip() or None
+
+    @field_validator("resume_pdf_path", mode="before")
+    @classmethod
+    def resolve_resume_pdf_path(cls, value: str | Path) -> Path:
+        """Resolve relative resume paths from the project root."""
+        path = Path(value).expanduser()
+        return path if path.is_absolute() else PROJECT_ROOT / path
 
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,
