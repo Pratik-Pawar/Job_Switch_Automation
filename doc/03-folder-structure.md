@@ -40,12 +40,13 @@ job_search_automation/
 │           └── search_and_fetch_jobs.py     # current standalone collector
 ├── data/                                   # local SQLite database/runtime data
 ├── doc/
-│   ├── architecture.md                     # planned target architecture
-│   ├── current-implementation.md            # implemented behavior and remaining work
-│   ├── database-schema.md
-│   ├── folder-structure.md
-│   ├── locator-metadata.md
-│   └── project-overview.md                 # planned product scope
+│   ├── 01-project-overview.md               # planned product scope
+│   ├── 02-architecture.md                   # planned target architecture
+│   ├── 03-folder-structure.md               # current repository layout
+│   ├── 04-database-schema.md
+│   ├── 05-locator-metadata.md
+│   ├── 06-filtering-and-ranking.md           # proposed ranking system
+│   └── 07-current-implementation.md          # implemented behavior and remaining work
 ├── logs/                                   # runtime logs and Playwright traces
 └── reports/                                # reserved for generated reports
 ```

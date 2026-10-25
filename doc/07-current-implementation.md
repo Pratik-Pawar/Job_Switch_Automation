@@ -1,6 +1,6 @@
 # Current Implementation: Implemented and Remaining
 
-This document describes the code that currently runs, separately from the complete product plan in [`project-overview.md`](project-overview.md) and [`architecture.md`](architecture.md). It is an implementation snapshot; update it when runtime behavior changes.
+This document describes the code that currently runs, separately from the complete product plan in [`01-project-overview.md`](01-project-overview.md) and [`02-architecture.md`](02-architecture.md). It is an implementation snapshot; update it when runtime behavior changes.
 
 ## Implemented
 
@@ -34,7 +34,7 @@ The workflow keeps a per-run set of URLs to avoid processing the same result twi
 
 - SQLAlchemy stores jobs in `data/database.db`; the `jobs` model is in `app/database/models/job.py`.
 - Startup creates the database directory and missing tables. It does not replace existing database files or alter existing tables.
-- New URLs are inserted once. Existing URLs refresh selected normalized fields only; the full list of fields and refresh limitations are described in [`database-schema.md`](database-schema.md).
+- New URLs are inserted once. Existing URLs refresh selected normalized fields only; the full list of fields and refresh limitations are described in [`04-database-schema.md`](04-database-schema.md).
 - The browser manager creates a new context for a run, applies configured timeouts, and closes the browser when finished. It writes a Playwright trace under `logs/trace/`.
 
 ## Not yet implemented

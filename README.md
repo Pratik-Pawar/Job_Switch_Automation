@@ -2,7 +2,7 @@
 
 Job Search Automation is a personal Python application for collecting Naukri.com job listings into a local SQLite database. The current executable workflow searches Naukri, visits job detail pages, parses listing data, and stores new jobs while refreshing selected normalized fields for previously stored URLs.
 
-The broader AI-assisted job matching and application product remains the project plan. See [`doc/current-implementation.md`](doc/current-implementation.md) for what is implemented today and what remains, and see [`doc/project-overview.md`](doc/project-overview.md) and [`doc/architecture.md`](doc/architecture.md) for the intended complete product.
+The broader AI-assisted job matching and application product remains the project plan. See [`doc/07-current-implementation.md`](doc/07-current-implementation.md) for what is implemented today and what remains, and see [`doc/01-project-overview.md`](doc/01-project-overview.md) and [`doc/02-architecture.md`](doc/02-architecture.md) for the intended complete product.
 
 ## Current workflow
 
@@ -35,15 +35,17 @@ The current browser workflow uses a fresh browser context and does not persist s
 - The database path is `data/database.db`; it is local runtime data and is not committed.
 - On startup, `initialize_database()` creates missing tables from the SQLAlchemy models. It does not alter existing tables to add newly introduced columns.
 - Search results are paginated as needed to meet the configured fetch limit. A two-second pause is used between detail-page fetches.
-- Repeated job URLs are not inserted again. The current refresh logic updates selected normalized fields; see the limitations in [`doc/current-implementation.md`](doc/current-implementation.md).
+- Repeated job URLs are not inserted again. The current refresh logic updates selected normalized fields; see the limitations in [`doc/07-current-implementation.md`](doc/07-current-implementation.md).
 - The current application does not perform AI matching/ranking, submit applications, read a profile or resume, or maintain a question bank or resumable workflow state.
 
 ## Repository docs
 
-- [`doc/current-implementation.md`](doc/current-implementation.md) — implemented features, current behavior, and remaining work.
-- [`doc/database-schema.md`](doc/database-schema.md) — current `jobs` schema and planned data entities.
-- [`doc/folder-structure.md`](doc/folder-structure.md) — current repository layout.
-- [`doc/locator-metadata.md`](doc/locator-metadata.md) — page-object locator metadata and repair guidance.
-- [`doc/project-overview.md`](doc/project-overview.md) and [`doc/architecture.md`](doc/architecture.md) — complete product plan and target architecture.
+1. [`doc/01-project-overview.md`](doc/01-project-overview.md) — complete product goals and scope.
+2. [`doc/02-architecture.md`](doc/02-architecture.md) — planned target architecture.
+3. [`doc/03-folder-structure.md`](doc/03-folder-structure.md) — current repository layout.
+4. [`doc/04-database-schema.md`](doc/04-database-schema.md) — current `jobs` schema and planned data entities.
+5. [`doc/05-locator-metadata.md`](doc/05-locator-metadata.md) — page-object locator metadata and repair guidance.
+6. [`doc/06-filtering-and-ranking.md`](doc/06-filtering-and-ranking.md) — proposed filtering and ranking design.
+7. [`doc/07-current-implementation.md`](doc/07-current-implementation.md) — implemented features and remaining work.
 
 Project data, browser traces, and generated reports are local runtime artifacts. Follow [`AGENTS.md`](AGENTS.md) when making repository changes.
