@@ -19,8 +19,10 @@ class Settings(BaseSettings):
     naukri_location: str | None = None
     naukri_max_job_fetch: int = Field(default=20, gt=0)
     resume_pdf_path: Path = PROJECT_ROOT / "data" / "user_data" / "resume.pdf"
+    parsed_resume_yaml_path: Path = PROJECT_ROOT / "data" / "parsed_resuma.yaml"
 
-    google_api_key: SecretStr | None = None
+    llm_api_key: SecretStr = Field(min_length=1)
+    llm_model: str = "google_genai:gemini-3.1-flash-lite"
     browser_type: Literal["chrome", "firefox"] = "chrome"
     headless: bool = False
     default_timeout_ms: int = Field(default=10_000, gt=0)
@@ -33,6 +35,16 @@ class Settings(BaseSettings):
         value = value.strip()
         if not value:
             raise ValueError("naukri_job_search_string must not be empty")
+        return value
+
+    @field_validator("llm_api_key", mode="before")
+    @classmethod
+    def validate_llm_api_key(cls, value: str | SecretStr) -> str | SecretStr:
+        """Reject empty or whitespace-only LLM API keys."""
+        if isinstance(value, SecretStr):
+            value = value.get_secret_value()
+        if value is None or not value.strip():
+            raise ValueError("llm_api_key must not be empty")
         return value
 
     @field_validator("naukri_location")

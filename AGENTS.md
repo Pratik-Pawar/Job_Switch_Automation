@@ -8,6 +8,8 @@
 - For changes spanning multiple features or areas, use a body that briefly explains the purpose and summarizes the key changes in focused bullet points.
 - Include relevant details, but keep the message focused only on changes included in that commit. Do not include conversation history or unrelated context.
 - Keep the body concise but informative; do not omit important scope just to make the whole message shorter.
+- Whenever the user asks for a commit message, first inspect the current Git status and the staged, unstaged, and untracked changes. Generate the message from the actual changes present at that time; do not rely on previous conversation context or an earlier change set.
+- Do not include `.env` files in shell commands; commands referencing them are denied in this environment. Inspect other files separately and be transparent if environment-file changes cannot be verified.
 
 ## Database-changing operations
 
