@@ -33,11 +33,11 @@ from app.platforms.naukri.job_data_parser import (
 DETAIL_PAGE_PAUSE_MS = 2_000
 
 
-class SiteProtectionDetected(RuntimeError):
+class UnexpectedBehaviourOccurred(RuntimeError):
     """Raised when Naukri shows a CAPTCHA, access block, or security warning."""
 
 
-def _raise_exception_if_site_protection_is_shown(page) -> None:
+def _notify_user_if_blocker_comes(page) -> None:
     markers = (
         "verify you are human",
         "unusual traffic",
@@ -48,7 +48,7 @@ def _raise_exception_if_site_protection_is_shown(page) -> None:
     body_text = page.locator("body").inner_text(timeout=5_000)[:2_500].lower()
     title = page.title().lower()
     if any(marker in body_text or marker in title for marker in markers):
-        raise SiteProtectionDetected(
+        raise UnexpectedBehaviourOccurred(
             "Naukri displayed a CAPTCHA, access block, or security warning. "
             "Stopping without attempting to bypass it."
         )
@@ -247,7 +247,7 @@ def search_and_fetch_jobs() -> dict[str, int]:
         search_page = SearchPage(page)
         wait_before_browser_action()
         page.goto(search_page.HOME_URL)
-        _raise_exception_if_site_protection_is_shown(page)
+        _notify_user_if_blocker_comes(page)
 
         search_page.fill_keywords(settings.naukri_job_search_string)
         if settings.naukri_experience_years is not None:
@@ -256,7 +256,7 @@ def search_and_fetch_jobs() -> dict[str, int]:
             search_page.fill_location(settings.naukri_location)
 
         search_page.submit_search()
-        _raise_exception_if_site_protection_is_shown(page)
+        _notify_user_if_blocker_comes(page)
 
         while len(records) < max_jobs:
             results_url = page.url
@@ -296,10 +296,10 @@ def search_and_fetch_jobs() -> dict[str, int]:
                 try:
                     wait_before_browser_action()
                     page.goto(job_url, wait_until="domcontentloaded")
-                    _raise_exception_if_site_protection_is_shown(page)
+                    _notify_user_if_blocker_comes(page)
                     page.locator("h1").first.wait_for(state="visible")
                     _add_detail_fields(page, record)
-                except SiteProtectionDetected:
+                except UnexpectedBehaviourOccurred:
                     raise
                 except PlaywrightTimeoutError as error:
                     record["fetch_status"] = "partial"
@@ -320,7 +320,7 @@ def search_and_fetch_jobs() -> dict[str, int]:
             # current results page before following its pagination link.
             wait_before_browser_action()
             page.goto(results_url, wait_until="domcontentloaded")
-            _raise_exception_if_site_protection_is_shown(page)
+            _notify_user_if_blocker_comes(page)
             listing_page = JobListingPage(page)
             listing_page.job_cards.locator.first.wait_for(state="visible")
 
@@ -351,7 +351,7 @@ def search_and_fetch_jobs() -> dict[str, int]:
                     wait_until="domcontentloaded",
                     timeout=settings.navigation_timeout_ms,
                 )
-                _raise_exception_if_site_protection_is_shown(page)
+                _notify_user_if_blocker_comes(page)
                 JobListingPage(page).job_cards.locator.first.wait_for(state="visible")
             except PlaywrightTimeoutError:
                 pagination_failed = True
