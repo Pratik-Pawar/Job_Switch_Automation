@@ -12,6 +12,7 @@ from urllib.parse import urljoin, urlparse
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from sqlalchemy import select
 
+from app.browser.action_delay import wait_before_browser_action
 from app.browser.manager import open_browser_page
 from app.config.settings import settings
 from app.database.models import Job
@@ -244,6 +245,7 @@ def search_and_fetch_jobs() -> dict[str, int]:
 
     with open_browser_page() as page:
         search_page = SearchPage(page)
+        wait_before_browser_action()
         page.goto(search_page.HOME_URL)
         _raise_exception_if_site_protection_is_shown(page)
 
@@ -292,6 +294,7 @@ def search_and_fetch_jobs() -> dict[str, int]:
                     f"{record['title']}"
                 )
                 try:
+                    wait_before_browser_action()
                     page.goto(job_url, wait_until="domcontentloaded")
                     _raise_exception_if_site_protection_is_shown(page)
                     page.locator("h1").first.wait_for(state="visible")
@@ -315,6 +318,7 @@ def search_and_fetch_jobs() -> dict[str, int]:
 
             # Detail navigation leaves the browser on a job page; return to the
             # current results page before following its pagination link.
+            wait_before_browser_action()
             page.goto(results_url, wait_until="domcontentloaded")
             _raise_exception_if_site_protection_is_shown(page)
             listing_page = JobListingPage(page)

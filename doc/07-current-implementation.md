@@ -11,6 +11,8 @@ This document describes the code that currently runs, separately from the comple
 - Settings are validated with Pydantic Settings. `NAUKRI_JOB_SEARCH_STRING` is required; the search experience and location are optional.
 - `NAUKRI_MAX_JOB_FETCH` sets the maximum number of unique job records collected in one run (default: 20).
 - Browser settings include browser type, headless mode, action timeout, and navigation timeout. Defaults are visible Chromium, 10 seconds, and 60 seconds respectively.
+- `BROWSER_USER_AGENT` is required and is applied to each new Playwright browser context.
+- Browser action delay bounds default to `BROWSER_ACTION_DELAY_MIN_MS=1500` and `BROWSER_ACTION_DELAY_MAX_MS=5000`; the maximum must be greater than or equal to the minimum.
 
 ### Naukri search and collection flow
 

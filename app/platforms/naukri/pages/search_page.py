@@ -2,6 +2,7 @@
 
 from playwright.sync_api import Page
 
+from app.browser.action_delay import wait_before_browser_action
 from app.platforms.naukri.pages.locator_spec import LocatorSpec
 
 
@@ -74,22 +75,27 @@ class SearchPage:
 
     def fill_keywords(self, keywords: str) -> None:
         """Fill the keyword, designation, or company search field."""
+        wait_before_browser_action()
         self.keywords.locator.fill(keywords)
 
     def select_experience(self, years: int) -> None:
         """Select experience from the custom dropdown (0 selects Fresher)."""
+        wait_before_browser_action()
         self.experience.locator.click()
         option = (
             "Fresher"
             if years == 0
             else f"{years} year{'s' if years != 1 else ''}"
         )
-        self.page.locator("#sa-dd-scrollexpereinceDD").get_by_text(
+        option_locator = self.page.locator("#sa-dd-scrollexpereinceDD").get_by_text(
             option, exact=True
-        ).click()
+        )
+        wait_before_browser_action()
+        option_locator.click()
 
     def fill_location(self, location: str) -> None:
         """Fill the location field."""
+        wait_before_browser_action()
         self.location.locator.fill(location)
 
     def fill_search_form(self, keywords: str, years: int, location: str) -> None:
@@ -100,4 +106,5 @@ class SearchPage:
 
     def submit_search(self) -> None:
         """Submit the currently filled search form."""
+        wait_before_browser_action()
         self.search_button.locator.click()

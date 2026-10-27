@@ -174,7 +174,6 @@ The exact checkpoint granularity and behavior when a browser or provider state c
 - The user signs in manually; this design does not describe storing Naukri.com credentials.
 - The user chooses which jobs to apply to and confirms before the application workflow proceeds.
 - Missing answers are requested from the user instead of being guessed.
-- Conservative pacing and user confirmation are used to avoid excessive activity; automation does not bypass platform protections, and a CAPTCHA, warning, or block stops the affected workflow.
 - Initial external AI usage should target free service tiers. Future paid use is possible but is not part of the initial cost goal.
 
 ## 6. Scope boundaries and open implementation decisions

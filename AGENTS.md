@@ -25,3 +25,20 @@
 - For GenAI/agentic-AI topics, discuss high-level system behavior, architecture, and how components interact. Leave the AI-specific implementation for the user to write by hand.
 - Provide an LLM system prompt when the user requests one.
 - Non-AI code, such as Playwright automation, deterministic parsing, and supporting scripts, may be implemented normally. For mixed tasks, implement only the non-AI portions unless the user specifically requests AI implementation help.
+
+
+## Project orientation for new agents
+
+If you are coding agent and first time reading this file and just started to work then now immediately, first read `README.md` to understand the application, how it is currently run, and the distinction between implemented behavior and the broader plan. Then read the project documentation in this order:
+
+1. `doc/07-current-implementation.md` — current implementation and known gaps.
+2. `doc/01-project-overview.md` — product goals, scope, and operating principles.
+3. `doc/02-architecture.md` — planned components, execution flows, and safeguards.
+4. `doc/03-folder-structure.md` — repository layout and code map.
+5. `doc/04-database-schema.md` — implemented jobs table and planned data entities.
+6. `doc/05-locator-metadata.md` — `LocatorSpec` conventions and locator-repair guidance.
+7. `doc/06-filtering-and-ranking.md` — proposed filtering and ranking design; this is not a description of implemented behavior.
+8. `doc/08-naukri-application-locators.md` — observed Naukri application UI locators and behaviors.
+9. `doc/09-naukri-job-application-workflow.md` — agreed user-directed application algorithm and safety rules.
+
+Also read `doc/resume-parser-prompt-draft.md` when working on resume parsing or its schema; it is a draft, not a final specification. After reading the docs, inspect the code relevant to the task. In particular, check `app/__main__.py`, the applicable workflow, and related page objects rather than assuming documentation is current. Some documents describe plans or earlier implementation snapshots; if the docs and code disagree, report the discrepancy and use current code as evidence of runtime behavior.

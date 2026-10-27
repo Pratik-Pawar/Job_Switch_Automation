@@ -30,7 +30,7 @@ def open_browser_page() -> Generator[Page, None, None]:
         context = None
         tracing_started = False
         try:
-            context = browser.new_context()
+            context = browser.new_context(user_agent=settings.browser_user_agent)
             context.tracing.start(screenshots=True, snapshots=True, sources=True)
             tracing_started = True
             page = context.new_page()

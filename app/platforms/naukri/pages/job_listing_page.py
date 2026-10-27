@@ -5,6 +5,7 @@ from urllib.parse import urljoin
 
 from playwright.sync_api import Locator, Page
 
+from app.browser.action_delay import wait_before_browser_action
 from app.platforms.naukri.pages.locator_spec import LocatorSpec
 
 
@@ -133,18 +134,21 @@ class JobListingPage:
 
     def go_to_next_page(self) -> None:
         """Navigate to the next results page."""
+        wait_before_browser_action()
         self.next_page.locator.click()
 
     def go_to_previous_page(self) -> None:
         """Navigate back if a previous-page href exists."""
         if not self.previous_page.locator.get_attribute("href"):
             raise ValueError("There is no previous results page.")
+        wait_before_browser_action()
         self.previous_page.locator.click()
 
     def go_to_page(self, page_number: int) -> None:
         """Navigate to a numbered results page currently shown in pagination."""
         if page_number < 1:
             raise ValueError("Page numbers start at 1.")
+        wait_before_browser_action()
         self.page.locator("#lastCompMark").get_by_role(
             "link", name=str(page_number), exact=True
         ).click()

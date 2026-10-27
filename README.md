@@ -24,6 +24,9 @@ Optional settings are read from environment variables:
 | `NAUKRI_LOCATION` | unset | Search location. |
 | `NAUKRI_MAX_JOB_FETCH` | `20` | Maximum unique jobs to fetch per run; must be positive. |
 | `BROWSER_TYPE` | `chrome` | Browser choice (`chrome` or `firefox`). |
+| `BROWSER_USER_AGENT` | required | User-agent string applied to the browser context. |
+| `BROWSER_ACTION_DELAY_MIN_MS` | `1500` | Minimum configured browser action delay in milliseconds. |
+| `BROWSER_ACTION_DELAY_MAX_MS` | `5000` | Maximum configured browser action delay in milliseconds; must be at least the minimum. |
 | `HEADLESS` | `false` | Run the browser headlessly when enabled. |
 | `DEFAULT_TIMEOUT_MS` | `10000` | Default Playwright action timeout. |
 | `NAVIGATION_TIMEOUT_MS` | `60000` | Playwright navigation timeout. |

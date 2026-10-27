@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr = Field(min_length=1)
     llm_model: str = "google_genai:gemini-3.1-flash-lite"
     browser_type: Literal["chrome", "firefox"] = "chrome"
+    browser_user_agent: str = Field(min_length=1)
+    browser_action_delay_min_ms: int = Field(default=1_500, ge=0)
+    browser_action_delay_max_ms: int = Field(default=5_000, ge=0)
     headless: bool = False
     default_timeout_ms: int = Field(default=10_000, gt=0)
     navigation_timeout_ms: int = Field(default=60_000, gt=0)
@@ -54,6 +57,25 @@ class Settings(BaseSettings):
         if value is None:
             return None
         return value.strip() or None
+
+    @field_validator("browser_user_agent")
+    @classmethod
+    def validate_browser_user_agent(cls, value: str) -> str:
+        """Reject empty or whitespace-only browser user agents."""
+        value = value.strip()
+        if not value:
+            raise ValueError("browser_user_agent must not be empty")
+        return value
+
+    @model_validator(mode="after")
+    def validate_browser_action_delay_range(self) -> "Settings":
+        """Ensure the maximum action delay is not below the minimum."""
+        if self.browser_action_delay_min_ms > self.browser_action_delay_max_ms:
+            raise ValueError(
+                "browser_action_delay_min_ms must be less than or equal to "
+                "browser_action_delay_max_ms"
+            )
+        return self
 
     @field_validator("resume_pdf_path", mode="before")
     @classmethod
