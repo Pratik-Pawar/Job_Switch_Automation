@@ -22,10 +22,14 @@ def open_browser_page() -> Generator[Page, None, None]:
 
     with sync_playwright() as playwright:
         if settings.browser_type == "firefox":
-            browser = playwright.firefox.launch(headless=settings.headless)
+            browser = playwright.firefox.launch(
+                headless=settings.headless, args=settings.browser_launch_args
+            )
         else:
             # Playwright's bundled Chromium is the Chrome-compatible default.
-            browser = playwright.chromium.launch(headless=settings.headless)
+            browser = playwright.chromium.launch(
+                headless=settings.headless, args=settings.browser_launch_args
+            )
 
         context = None
         tracing_started = False

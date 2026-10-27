@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr = Field(min_length=1)
     llm_model: str = "google_genai:gemini-3.1-flash-lite"
     browser_type: Literal["chrome", "firefox"] = "chrome"
+    browser_args: str
     browser_user_agent: str = Field(min_length=1)
     browser_action_delay_min_ms: int = Field(default=1_500, ge=0)
     browser_action_delay_max_ms: int = Field(default=5_000, ge=0)
@@ -66,6 +67,15 @@ class Settings(BaseSettings):
         if not value:
             raise ValueError("browser_user_agent must not be empty")
         return value
+
+    @property
+    def browser_launch_args(self) -> list[str]:
+        """Return comma-separated browser arguments as launch arguments."""
+        return [
+            argument.strip()
+            for argument in self.browser_args.split(",")
+            if argument.strip()
+        ]
 
     @model_validator(mode="after")
     def validate_browser_action_delay_range(self) -> "Settings":
