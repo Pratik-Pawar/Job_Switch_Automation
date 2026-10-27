@@ -57,9 +57,3 @@ The first phase targets job discovery and applications on Naukri.com.
 - Use cloud-hosted LLM services rather than running models locally.
 - Keep model/provider selection configurable so a different provider or model can be selected through configuration.
 - Keep the user in control of which jobs are applied to and ask the user rather than inventing an answer when application information is missing.
-
-## Platform-use and account risk
-
-Automating activity on a job platform may be restricted by that platform and may cause account warnings or restrictions. The automation must be used conservatively: avoid rapid or bulk actions, keep job applications user-confirmed, and use reasonable pacing to limit load and prevent accidental repeated actions. These safeguards cannot guarantee that the platform will not flag or restrict an account.
-
-The project will not attempt to disguise automation or bypass CAPTCHAs, bot checks, or other platform protections. If the site displays an anti-automation warning or blocks an action, the workflow should stop and ask the user how to proceed.

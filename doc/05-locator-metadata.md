@@ -49,5 +49,3 @@ When starting without conversation history, use this guide and the source metada
 3. Compare candidate elements with `description`, `element_type`, and especially `identity`. Check role/name, visible text, attributes, page section, and parent scope. Prefer a unique accessible locator over brittle generated CSS or XPath when possible.
 4. Verify the candidate identifies the intended element uniquely and still supports the POM's expected operation (fill, click, read, or enumerate). Scope repeated card fields and section rows correctly; do not select a page-wide first match without evidence.
 5. Make a targeted change to the locator expression in the relevant POM. Preserve `name`; update `identity` only if observations reveal better or changed recognition clues. Explain the evidence and validate the locator against the live page when possible.
-
-If Naukri displays a CAPTCHA, access block, or anti-automation warning, stop the affected inspection/workflow. Do not attempt to bypass site protections.

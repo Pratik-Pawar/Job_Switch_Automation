@@ -77,10 +77,6 @@ LangChain connects the application to a selected cloud LLM. The selected provide
 
 The question bank provides reusable answers to application questions. When the agent cannot answer based on available information, it asks the user in the terminal and offers to save the response for future use. The exact storage format is undecided.
 
-### 3.8 Platform safeguards
-
-Automated activity may be restricted by Naukri.com and could result in warnings or account restrictions. The browser workflow should use conservative pacing, avoid rapid or bulk applications, and require the user's confirmation before applying. These measures reduce accidental or excessive activity but cannot guarantee that the platform will not flag the account. The app must not attempt to disguise automation or bypass CAPTCHAs, bot checks, or other platform protections. If an anti-automation warning or block appears, stop the affected workflow and ask the user how to proceed.
-
 ## 4. Execution flows
 
 The diagram below shows the main user-directed flow. Search, ranking, and applying can also be selected as separate operations from the terminal.

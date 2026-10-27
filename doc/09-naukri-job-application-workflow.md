@@ -29,12 +29,6 @@ orchestration workflow.
   skipping it.
 - Do not fabricate personal/contact details, upload a resume, or consent to an
   external site's data handling on the user's behalf.
-- If a CAPTCHA, access block, human-verification prompt, or security warning
-  appears, stop interacting with the affected page. Do not bypass it; ask the
-  user how to proceed before continuing the workflow.
-- Use locators and page state to inspect the flow. Do not rely on an old
-  snapshot reference or take an explicit snapshot as a substitute for checking
-  current page state.
 
 ## Per-URL algorithm
 

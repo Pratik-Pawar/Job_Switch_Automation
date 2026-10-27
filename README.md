@@ -28,7 +28,7 @@ Optional settings are read from environment variables:
 | `DEFAULT_TIMEOUT_MS` | `10000` | Default Playwright action timeout. |
 | `NAVIGATION_TIMEOUT_MS` | `60000` | Playwright navigation timeout. |
 
-The current browser workflow uses a fresh browser context and does not persist sign-in state or pause for a manual sign-in step. If Naukri displays a CAPTCHA, access block, or recognized security warning, the workflow stops without attempting to bypass it. Individual job detail failures are stored as partial fetches; completed collection results are persisted afterward.
+The current browser workflow uses a fresh browser context and does not persist sign-in state or pause for a manual sign-in step.
 
 ## Data and implementation notes
 

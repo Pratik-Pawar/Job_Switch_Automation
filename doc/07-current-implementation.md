@@ -20,7 +20,7 @@ This document describes the code that currently runs, separately from the comple
 4. Follow result pagination until the configured fetch limit is reached or no further results are available. Pagination waits for the destination path because Naukri's link may omit the search query parameters that remain in the browser URL.
 5. Pause two seconds between detail-page fetches, then save collected records in a database transaction.
 
-The workflow keeps a per-run set of URLs to avoid processing the same result twice. A detail-page timeout or other individual fetch failure is recorded as a partial result; results collected in the run are still saved. A recognized CAPTCHA, access-denial, human-verification, or security-check message stops the workflow without attempting to bypass it or persisting the run's collected records.
+The workflow keeps a per-run set of URLs to avoid processing the same result twice. A detail-page timeout or other individual fetch failure is recorded as a partial result; results collected in the run are still saved.
 
 ### Parsing and walk-in handling
 
