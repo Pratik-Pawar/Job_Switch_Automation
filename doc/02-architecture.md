@@ -120,8 +120,6 @@ flowchart TD
 
     Action -->|Apply to ranked jobs| Report
 
-    OpenBrowser -.->|CAPTCHA, warning, or block| StopAutomation[Stop affected workflow and ask user]
-    StopAutomation --> End
 ```
 
 ### 4.1 Start and choose an action

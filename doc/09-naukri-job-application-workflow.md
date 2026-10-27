@@ -39,12 +39,10 @@ be attributed to the wrong listing.
 ### 1. Open and identify the listing
 
 1. Navigate to the supplied URL.
-2. Check for a CAPTCHA, access block, human-verification prompt, or security
-   warning. If present, stop as described above.
-3. Read the visible job heading and page state. Confirm the heading identifies
+2. Read the visible job heading and page state. Confirm the heading identifies
    the intended listing; do not use the browser title or URL alone as proof of
    the job identity.
-4. Check the job-header application action/status before doing anything else.
+3. Check the job-header application action/status before doing anything else.
    If the header says **Applied**, record **already applied** and do not click
    Apply.
 
