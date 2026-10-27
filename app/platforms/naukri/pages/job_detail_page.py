@@ -1,5 +1,7 @@
 """Page object for a single Naukri job detail page."""
 
+from urllib.parse import urljoin, urlparse
+
 from playwright.sync_api import Page
 
 from app.platforms.naukri.pages.locator_spec import LocatorSpec
@@ -118,6 +120,41 @@ class JobDetailPage:
                 "recommended-job cards or the breadcrumb near the page bottom."
             ),
         )
+        apply_actions = page.locator('main [class*="apply-button-container"]')
+        self.apply_button = LocatorSpec(
+            locator=apply_actions.get_by_role("button", name="Apply", exact=True),
+            name="job_detail_apply_button",
+            description="Apply to the job displayed on the detail page",
+            element_type="button",
+            identity=(
+                "The Apply action in the current job's top-header apply-action "
+                "container, beside Save. It is distinct from any Apply action in "
+                "recommended-job cards or other page sections."
+            ),
+        )
+        self.company_site_apply_button = LocatorSpec(
+            locator=apply_actions.get_by_role(
+                "button", name="Apply on company site", exact=True
+            ),
+            name="job_detail_company_site_apply",
+            description="Indicates application continues on the employer's website",
+            element_type="button",
+            identity=(
+                "The current job's top-header action beside Save, with visible text "
+                "Apply on company site. Inspect it only; this workflow must not "
+                "click it or submit the external application."
+            ),
+        )
+        self.application_status = LocatorSpec(
+            locator=apply_actions.locator('[class*="already-applied"]'),
+            name="job_detail_application_status",
+            description="Application status in the job-detail header",
+            element_type="status text",
+            identity=(
+                "The already-applied status in the current job's top-header "
+                "apply-action container, in the position occupied by Apply."
+            ),
+        )
 
     @staticmethod
     def _first_text(locator) -> str:
@@ -140,3 +177,52 @@ class JobDetailPage:
             "education": self.education.locator.all_inner_texts(),
             "key_skills": self.key_skills.locator.all_inner_texts(),
         }
+
+    def get_apply_action(self) -> str | None:
+        """Identify the current job's apply action without activating it."""
+        if self.apply_button.locator.count():
+            return "apply"
+        if self.company_site_apply_button.locator.count():
+            return "company_site"
+        if self.application_status.locator.count():
+            return "already_applied"
+        return None
+
+    def get_company_site_url(self) -> str | None:
+        """Read an exposed company-site destination without clicking the button.
+
+        Naukri may not expose a destination on the button. In that case this
+        method returns ``None`` rather than triggering navigation to discover it.
+        """
+        button = self.company_site_apply_button.locator
+        if not button.count():
+            return None
+
+        action = button.first
+        candidates = [
+            action.get_attribute("href"),
+            action.get_attribute("data-href"),
+            action.get_attribute("data-url"),
+        ]
+        action_container = self.page.locator(
+            'main [class*="apply-button-container"]'
+        )
+        for attribute in ("href", "data-href", "data-url"):
+            candidates.append(action_container.get_attribute(attribute))
+        for anchor in action.locator("a[href]").all():
+            candidates.append(anchor.get_attribute("href"))
+        for anchor in action_container.locator("a[href]").all():
+            candidates.append(anchor.get_attribute("href"))
+
+        for candidate in candidates:
+            if candidate and candidate.strip():
+                destination = urljoin(self.page.url, candidate.strip())
+                parsed_destination = urlparse(destination)
+                current_host = urlparse(self.page.url).hostname
+                if (
+                    parsed_destination.scheme in {"http", "https"}
+                    and parsed_destination.hostname
+                    and parsed_destination.hostname != current_host
+                ):
+                    return destination
+        return None
