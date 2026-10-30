@@ -82,6 +82,7 @@ One row stores the latest filtering decision for a job. Reassessing a job update
 | `id` | Integer, primary key | Yes | Internal assessment identifier. |
 | `job_id` | Integer, foreign key to `jobs.id`, unique | Yes | The assessed job; uniqueness enforces one latest assessment per job. |
 | `decision` | String / VARCHAR(20) | Yes | `apply` or `skip`. |
+| `decision_source` | String / VARCHAR(10) | Yes | `llm` or `user`; defaults to `llm`. |
 | `reason` | Text | Yes | Explanation for the decision, including supporting evidence. |
 | `assessed_at` | DateTime | Yes | When the latest assessment was made; defaults to the database current timestamp. |
 
