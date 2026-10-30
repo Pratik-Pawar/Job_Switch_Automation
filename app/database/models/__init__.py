@@ -2,5 +2,6 @@
 
 from app.database.models.base import Base
 from app.database.models.job import Job
+from app.database.models.job_assessment import JobAssessment
 
-__all__ = ["Base", "Job"]
+__all__ = ["Base", "Job", "JobAssessment"]

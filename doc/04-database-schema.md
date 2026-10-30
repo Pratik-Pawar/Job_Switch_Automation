@@ -1,11 +1,11 @@
 # Database Schema — Current `jobs` Table and Planned Entities
 
-The `jobs` table described below is implemented as a SQLAlchemy model and stored in the local SQLite database. The other entities in this document are still part of the planned product design and do not currently have corresponding models or tables.
+The `jobs` and `job_assessments` tables are implemented as SQLAlchemy models and stored in the local SQLite database. The application and response entities remain planned and do not currently have corresponding models or tables.
 
 ## Design principles
 
 - Use SQLite in the project’s local data area, accessed through SQLAlchemy.
-- Keep collected job facts separate from planned AI assessments and application activity.
+- Keep collected job facts separate from filtering assessments and application activity.
 - Give each job listing one record. For the initial Naukri.com integration, `job_url` is unique and is the duplicate-detection key.
 - Store lists and grouped values as JSON-compatible columns. This allows fields such as locations and skills to remain separate values instead of concatenated text.
 - Keep the editable question bank in a human-readable file, not in a database table.
@@ -14,13 +14,12 @@ The `jobs` table described below is implemented as a SQLAlchemy model and stored
 
 ```mermaid
 erDiagram
-    JOBS ||--o{ JOB_ASSESSMENTS : receives
-    ASSESSMENT_RUNS ||--o{ JOB_ASSESSMENTS : contains
+    JOBS ||--o| JOB_ASSESSMENTS : has_latest_assessment
     JOBS ||--o{ APPLICATIONS : has
     APPLICATIONS ||--o{ APPLICATION_RESPONSES : records
 ```
 
-The diagram describes the planned data model, not the current database. Only `jobs` is implemented. The question bank file and workflow checkpointing are also planned, not implemented.
+The diagram includes both implemented tables and planned application tables. Each job has at most one current assessment; reassessment replaces that row. The question bank file and workflow checkpointing are planned, not implemented.
 
 ## `jobs` table
 
@@ -74,15 +73,19 @@ The collector uses the unique `job_url` to avoid inserting a duplicate. For a pr
 
 Salary amounts are normalized to base currency units (for example, `8-18 Lacs PA` becomes `800000-1800000` INR) and paired with `salary_period`; keep `salary_text` even when a value cannot be parsed. Relative posting labels produce an approximate `posted_at`, with `posted_text` retained as the source value. Experience ranges similarly keep both parsed values and the original text because listing metadata and description text can disagree.
 
-## Other tables — purpose only
+## `job_assessments` table
 
-### `assessment_runs`
+One row stores the latest filtering decision for a job. Reassessing a job updates its existing row; assessment history and criteria snapshots are not stored.
 
-Represents one job-ranking/filtering run. Stores run-level context such as when it ran, which profile version or fingerprint it used, and the scoring/model configuration. This allows later assessments to be compared without overwriting earlier results.
+| Column | SQLAlchemy / SQLite type | Required | Description |
+|---|---|---:|---|
+| `id` | Integer, primary key | Yes | Internal assessment identifier. |
+| `job_id` | Integer, foreign key to `jobs.id`, unique | Yes | The assessed job; uniqueness enforces one latest assessment per job. |
+| `decision` | String / VARCHAR(20) | Yes | `apply` or `skip`. |
+| `reason` | Text | Yes | Explanation for the decision, including supporting evidence. |
+| `assessed_at` | DateTime | Yes | When the latest assessment was made; defaults to the database current timestamp. |
 
-### `job_assessments`
-
-Stores one job’s result within an assessment run. Expected data includes location, salary, experience, skill, and overall profile-match scores; rank; recommendation; and a short explanation. Match results are separate from `jobs` because they depend on the user’s profile and can change between runs.
+## Other tables — planned purpose only
 
 ### `applications`
 
@@ -101,10 +104,9 @@ The question bank remains a separate human-readable file that the user can edit 
 - `app/__main__.py` calls `initialize_database()` before running the collector.
 - `initialize_database()` creates the database directory and missing tables with SQLAlchemy `create_all()`. It does not drop, replace, or alter existing tables.
 - There is no migration system. A fresh database receives the current model columns, but an existing table missing a newly added column is not upgraded automatically.
-- The implemented `jobs` table is defined in `app/database/models/job.py`. The other entities below remain planned and are not created at startup.
+- The implemented `jobs` and `job_assessments` tables are defined in `app/database/models/`. The application and response entities below remain planned and are not created at startup.
 
 ## Still to decide for the planned entities
 
-- How profile versions or fingerprints are identified for assessment runs.
-- Exact schemas and lifecycle rules for assessments, applications, and responses.
+- Exact schemas and lifecycle rules for applications and responses.
 - Question-bank file format and workflow-state/checkpoint representation.

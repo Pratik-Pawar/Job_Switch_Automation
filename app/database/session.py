@@ -5,7 +5,11 @@ from pathlib import Path
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.database.models import Base, Job  # noqa: F401 - register model metadata
+from app.database.models import (  # noqa: F401 - register model metadata
+    Base,
+    Job,
+    JobAssessment,
+)
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]

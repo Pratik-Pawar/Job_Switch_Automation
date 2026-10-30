@@ -266,5 +266,5 @@ The report helps the user decide which jobs to pursue. It does not apply to jobs
 - Salary scoring curve and policy for undisclosed salary.
 - Handling of missing subcategory data and score coverage.
 - Which additional eligibility/work-condition preferences are hard filters.
-- AI provider/model, structured output schema, privacy settings, and assessment persistence/versioning.
+- AI provider/model, structured output schema, privacy settings, and how assessment results are stored.
 - How user feedback will be gathered and whether/how it may tune ranking.
