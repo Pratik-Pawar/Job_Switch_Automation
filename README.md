@@ -23,6 +23,8 @@ Optional settings are read from environment variables:
 | `NAUKRI_EXPERIENCE_YEARS` | unset | Search experience filter; `0` selects fresher. |
 | `NAUKRI_LOCATION` | unset | Search location. |
 | `NAUKRI_MAX_JOB_FETCH` | `20` | Maximum unique jobs to fetch per run; must be positive. |
+| `DATABASE_PATH` | `data/database.db` | SQLite database file path; relative paths use the project root. |
+| `JOB_FILTER_CRITERIA_PATH` | `data/user_data/job_filter_criteria.md` | Path to the user's Markdown job-filtering criteria; relative paths use the project root. |
 | `BROWSER_TYPE` | `chrome` | Browser choice (`chrome` or `firefox`). |
 | `BROWSER_ARGS` | required | Comma-separated arguments passed to the browser launch; use an empty string when none are needed. |
 | `BROWSER_USER_AGENT` | required | User-agent string applied to the browser context. |
@@ -36,7 +38,7 @@ The current browser workflow uses a fresh browser context and does not persist s
 
 ## Data and implementation notes
 
-- The database path is `data/database.db`; it is local runtime data and is not committed.
+- The database path defaults to `data/database.db` and can be overridden with `DATABASE_PATH`; database files are local runtime data and are not committed.
 - On startup, `initialize_database()` creates missing tables from the SQLAlchemy models. It does not alter existing tables to add newly introduced columns.
 - Search results are paginated as needed to meet the configured fetch limit. A two-second pause is used between detail-page fetches.
 - Repeated job URLs are not inserted again. The current refresh logic updates selected normalized fields; see the limitations in [`doc/07-current-implementation.md`](doc/07-current-implementation.md).

@@ -18,8 +18,13 @@ class Settings(BaseSettings):
     naukri_experience_years: int | None = Field(default=None, ge=0)
     naukri_location: str | None = None
     naukri_max_job_fetch: int = Field(default=20, gt=0)
+    database_path: Path = PROJECT_ROOT / "data" / "database.db"
     resume_pdf_path: Path = PROJECT_ROOT / "data" / "user_data" / "resume.pdf"
     parsed_resume_yaml_path: Path = PROJECT_ROOT / "data" / "parsed_resuma.yaml"
+    job_filter_criteria_path: Path = (
+        PROJECT_ROOT / "data" / "user_data" / "job_filter_criteria.md"
+    )
+    job_assessment_workers: int = Field(default=5, gt=0)
 
     llm_api_key: SecretStr = Field(min_length=1)
     llm_model: str = "google_genai:gemini-3.1-flash-lite"
@@ -87,10 +92,15 @@ class Settings(BaseSettings):
             )
         return self
 
-    @field_validator("resume_pdf_path", mode="before")
+    @field_validator(
+        "database_path",
+        "resume_pdf_path",
+        "job_filter_criteria_path",
+        mode="before",
+    )
     @classmethod
-    def resolve_resume_pdf_path(cls, value: str | Path) -> Path:
-        """Resolve relative resume paths from the project root."""
+    def resolve_project_relative_path(cls, value: str | Path) -> Path:
+        """Resolve configured data-file paths relative to the project root."""
         path = Path(value).expanduser()
         return path if path.is_absolute() else PROJECT_ROOT / path
 

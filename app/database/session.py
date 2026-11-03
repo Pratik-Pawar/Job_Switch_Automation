@@ -1,10 +1,9 @@
 """Database engine, session factory, and schema initialization."""
 
-from pathlib import Path
-
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.config.settings import settings
 from app.database.models import (  # noqa: F401 - register model metadata
     Base,
     Job,
@@ -12,8 +11,7 @@ from app.database.models import (  # noqa: F401 - register model metadata
 )
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DATABASE_PATH = PROJECT_ROOT / "data" / "database.db"
+DATABASE_PATH = settings.database_path
 DATABASE_URL = f"sqlite:///{DATABASE_PATH.as_posix()}"
 
 engine = create_engine(DATABASE_URL)
