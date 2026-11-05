@@ -25,6 +25,7 @@ Optional settings are read from environment variables:
 | `NAUKRI_MAX_JOB_FETCH` | `20` | Maximum unique jobs to fetch per run; must be positive. |
 | `DATABASE_PATH` | `data/database.db` | SQLite database file path; relative paths use the project root. |
 | `JOB_FILTER_CRITERIA_PATH` | `data/user_data/job_filter_criteria.md` | Path to the user's Markdown job-filtering criteria; relative paths use the project root. |
+| `LLM_MODEL_KWARGS` | `{}` | JSON object of extra model-initialization options passed to both LLM calls. |
 | `BROWSER_TYPE` | `chrome` | Browser choice (`chrome` or `firefox`). |
 | `BROWSER_ARGS` | required | Comma-separated arguments passed to the browser launch; use an empty string when none are needed. |
 | `BROWSER_USER_AGENT` | required | User-agent string applied to the browser context. |

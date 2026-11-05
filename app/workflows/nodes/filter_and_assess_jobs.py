@@ -52,6 +52,7 @@ def filter_and_assess_jobs() -> dict[str, int]:
         jobs = JobRepository(session).get_unassessed_jobs()
 
     assessed = reviewed = failed = 0
+    review_queue: list[tuple[dict[str, Any], Any]] = []
     total_jobs = len(jobs)
     reset_progress()
     print(render_progress(0, total_jobs), end="", flush=True)
@@ -71,30 +72,32 @@ def filter_and_assess_jobs() -> dict[str, int]:
                 continue
 
             if result.decision == "review":
-                reviewed += 1
-                print(f"\nJob: {job['title']}")
-                if job.get("company_name"):
-                    print(f"Company: {job['company_name']}")
-                print(f"Job link: {job['job_url']}")
-                print(f"Review reason: {result.reason}")
-                decision = get_option(
-                    "Do you want to apply to this job?",
-                    ["apply", "skip"],
-                )
-                with SessionLocal.begin() as session:
-                    session.add(
-                        JobAssessment(
-                            job_id=job["job_id"],
-                            decision=decision,
-                            decision_source="user",
-                            reason=f"{result.reason}\nUser selected: {decision}.",
-                        )
-                    )
-                assessed += 1
+                review_queue.append((job, result))
             else:
                 assessed += 1
 
     print()
+    reviewed = len(review_queue)
+    for job, result in review_queue:
+        print(f"\nJob: {job['title']}")
+        if job.get("company_name"):
+            print(f"Company: {job['company_name']}")
+        print(f"Job link: {job['job_url']}")
+        print(f"Review reason: {result.reason}")
+        decision = get_option(
+            "Do you want to apply to this job?",
+            ["apply", "skip"],
+        )
+        with SessionLocal.begin() as session:
+            session.add(
+                JobAssessment(
+                    job_id=job["job_id"],
+                    decision=decision,
+                    decision_source="user",
+                    reason=f"{result.reason}\nUser selected: {decision}.",
+                )
+            )
+        assessed += 1
 
     summary = {
         "found": len(jobs),

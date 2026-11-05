@@ -6,10 +6,11 @@ from app.ai.resume_text_extractor import extract_resume_text
 import yaml
 
 def parse_resume_and_save():
-    llm_model = init_chat_model(settings.llm_model,
-                    api_key = settings.llm_api_key.get_secret_value(),
-                    temperature=0
-                    ).with_structured_output(Resume)
+    llm_init_kwargs = {"temperature": 0, **settings.llm_model_kwargs}
+    llm_init_kwargs["api_key"] = settings.llm_api_key.get_secret_value()
+    llm_model = init_chat_model(
+        settings.llm_model, **llm_init_kwargs
+    ).with_structured_output(Resume)
 
     parsed_resuma = llm_model.invoke([('system',resume_parser_system_prompt),
                                       ('human',extract_resume_text())])

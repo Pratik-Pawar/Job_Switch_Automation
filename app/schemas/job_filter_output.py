@@ -2,5 +2,5 @@ from pydantic import BaseModel, Field
 from typing import Literal
 
 class JobFilterOutput(BaseModel):
-    decision : Literal['apply','skip','review'] = Field(description="Choose apply if the job meets the user’s filtering instructions, skip if it does not, or review if the available information is insufficient or ambiguous. Do not use review merely because the job has a minor unknown detail; use it when that detail prevents a reliable decision.")
-    reason : str = Field(description="Explain why you chose the decision, using only the supplied filtering instructions and job information. Include the relevant evidence—such as the job title, description, salary, or location—and explain how it supports the decision. For review, say what is unclear or missing and what information would help the user decide. Do not invent facts.")
+    decision : Literal['apply','skip','review'] = Field(description="Choose apply if the job meets the user's criteria, skip if it does not, or review if the user explicitly requires review for this situation or important job information needed to apply the criteria is missing or ambiguous. Do not use review for irrelevant missing details.")
+    reason : str = Field(description="Explain the decision using relevant job evidence and the user's criteria. If choosing review, identify the applicable user-specified review condition or the important information that is missing or ambiguous. Do not invent job facts.")

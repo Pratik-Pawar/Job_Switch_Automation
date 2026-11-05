@@ -1,7 +1,7 @@
 """Load application settings and secrets from environment variables and .env."""
 
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -28,6 +28,7 @@ class Settings(BaseSettings):
 
     llm_api_key: SecretStr = Field(min_length=1)
     llm_model: str = "google_genai:gemini-3.1-flash-lite"
+    llm_model_kwargs: dict[str, Any] = Field(default_factory=dict)
     browser_type: Literal["chrome", "firefox"] = "chrome"
     browser_args: str
     browser_user_agent: str = Field(min_length=1)
@@ -54,6 +55,19 @@ class Settings(BaseSettings):
             value = value.get_secret_value()
         if value is None or not value.strip():
             raise ValueError("llm_api_key must not be empty")
+        return value
+
+    @field_validator("llm_model_kwargs")
+    @classmethod
+    def validate_llm_model_kwargs(cls, value: dict[str, Any]) -> dict[str, Any]:
+        """Keep model identity and credentials in their dedicated settings."""
+        reserved = {"model", "api_key"}.intersection(value)
+        if reserved:
+            names = ", ".join(sorted(reserved))
+            raise ValueError(
+                f"llm_model_kwargs must not include {names}; "
+                "configure them with LLM_MODEL and LLM_API_KEY instead"
+            )
         return value
 
     @field_validator("naukri_location")

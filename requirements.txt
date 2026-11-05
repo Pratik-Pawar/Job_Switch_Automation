@@ -5,3 +5,4 @@ langchain-ollama
 sqlalchemy
 pypdf
 pydantic-settings
+langchain-openai
