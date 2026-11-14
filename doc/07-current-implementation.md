@@ -45,6 +45,7 @@ Experience, salary, relative posting time, work mode, and walk-in listings are n
 - `JobRepository` inserts jobs and fetches filtering-relevant fields for jobs without an assessment. Assessment writes are performed by the filtering workflow through SQLAlchemy sessions.
 - `initialize_database()` creates the database directory and missing tables via `create_all()`, but the current entry point does not call it. There is no migration system; `create_all()` does not add missing columns to existing tables.
 - `open_browser_page()` creates a fresh browser context, applies the configured user agent and timeouts, and writes a Playwright trace under `logs/trace/`. The current filter workflow does not open a browser.
+- Application logging is configured at startup. Each process run writes informational events and above to a separate timestamped file under `logs/`; warnings and errors are also emitted to the terminal.
 
 ### Naukri page-object support
 

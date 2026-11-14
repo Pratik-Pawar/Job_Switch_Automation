@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 from datetime import datetime
+import logging
 from pathlib import Path
 from typing import Generator
 
@@ -11,6 +12,7 @@ from app.config.settings import settings
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 TRACE_DIR = PROJECT_ROOT / "logs" / "trace"
+logger = logging.getLogger(__name__)
 
 
 @contextmanager
@@ -21,6 +23,7 @@ def open_browser_page() -> Generator[Page, None, None]:
     trace_path = TRACE_DIR / f"playwright_trace_{timestamp}.zip"
 
     with sync_playwright() as playwright:
+        logger.info("Launching configured %s browser", settings.browser_type)
         if settings.browser_type == "firefox":
             browser = playwright.firefox.launch(
                 headless=settings.headless, args=settings.browser_launch_args
@@ -46,6 +49,7 @@ def open_browser_page() -> Generator[Page, None, None]:
                 if context is not None and tracing_started:
                     context.tracing.stop(path=str(trace_path))
                     print(f"Playwright trace saved to: {trace_path}")
+                    logger.info("Playwright trace saved to %s", trace_path)
             finally:
                 try:
                     if context is not None:

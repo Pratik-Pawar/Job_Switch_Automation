@@ -44,6 +44,7 @@ The current browser workflow uses a fresh browser context and does not persist s
 - Search results are paginated as needed to meet the configured fetch limit. A two-second pause is used between detail-page fetches.
 - Repeated job URLs are not inserted again. The current refresh logic updates selected normalized fields; see the limitations in [`doc/07-current-implementation.md`](doc/07-current-implementation.md).
 - The current application does not perform AI matching/ranking, submit applications, read a profile or resume, or maintain a question bank or resumable workflow state.
+- Each application run writes to a separate timestamped log file under `logs/`; warnings and errors are also shown in the terminal. Playwright traces remain under `logs/trace/`.
 
 ## Repository docs
 

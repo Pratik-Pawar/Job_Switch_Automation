@@ -5,6 +5,7 @@ state. Search criteria come from application settings instead of CLI prompts.
 """
 
 import re
+import logging
 from pprint import pprint
 from typing import Any
 from urllib.parse import urljoin, urlparse
@@ -31,6 +32,7 @@ from app.platforms.naukri.job_data_parser import (
 
 
 DETAIL_PAGE_PAUSE_MS = 2_000
+logger = logging.getLogger(__name__)
 
 
 class UnexpectedBehaviourOccurred(RuntimeError):
@@ -48,6 +50,7 @@ def _notify_user_if_blocker_comes(page) -> None:
     body_text = page.locator("body").inner_text(timeout=5_000)[:2_500].lower()
     title = page.title().lower()
     if any(marker in body_text or marker in title for marker in markers):
+        logger.error("Naukri displayed a CAPTCHA, access block, or security warning")
         raise UnexpectedBehaviourOccurred(
             "Naukri displayed a CAPTCHA, access block, or security warning. "
             "Stopping without attempting to bypass it."
@@ -237,6 +240,7 @@ def search_and_fetch_jobs() -> dict[str, int]:
     currently has no graph state; it returns a collection/persistence summary.
     """
     max_jobs = settings.naukri_max_job_fetch
+    logger.info("Starting Naukri collection; maximum unique jobs=%d", max_jobs)
     records: list[dict[str, Any]] = []
     seen_job_urls: set[str] = set()
     visited_results_pages: set[str] = set()
@@ -282,6 +286,11 @@ def search_and_fetch_jobs() -> dict[str, int]:
                 f"Found {len(listings)} jobs on results page "
                 f"{len(visited_results_pages)}."
             )
+            logger.info(
+                "Read %d listing cards from results page %d",
+                len(listings),
+                len(visited_results_pages),
+            )
             for listing in listings:
                 job_url = str(listing.get("job_url", ""))
                 if not job_url or job_url in seen_job_urls:
@@ -304,9 +313,18 @@ def search_and_fetch_jobs() -> dict[str, int]:
                 except PlaywrightTimeoutError as error:
                     record["fetch_status"] = "partial"
                     record["fetch_error"] = f"Timeout: {error}"
+                    logger.warning(
+                        "Timed out fetching job detail; title=%r",
+                        record["title"],
+                    )
                 except Exception as error:
                     record["fetch_status"] = "partial"
                     record["fetch_error"] = f"{type(error).__name__}: {error}"
+                    logger.warning(
+                        "Could not fetch job detail; title=%r error_type=%s",
+                        record["title"],
+                        type(error).__name__,
+                    )
 
                 records.append(record)
                 if len(records) >= max_jobs:
@@ -370,6 +388,7 @@ def search_and_fetch_jobs() -> dict[str, int]:
             )
 
     if not records:
+        logger.info("Naukri collection finished with no job records")
         return {"found": 0, "inserted": 0, "updated": 0}
 
     # Do not persist collected results if the site stopped the protected workflow.
@@ -377,5 +396,11 @@ def search_and_fetch_jobs() -> dict[str, int]:
     print(
         f"\nDatabase save complete: inserted {inserted} new jobs and "
         f"refreshed parsed fields for {updated} existing jobs."
+    )
+    logger.info(
+        "Naukri collection finished: found=%d inserted=%d updated=%d",
+        len(records),
+        inserted,
+        updated,
     )
     return {"found": len(records), "inserted": inserted, "updated": updated}

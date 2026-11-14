@@ -1,6 +1,7 @@
 """Filter unassessed jobs and store their latest decisions."""
 
 import json
+import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
 
@@ -16,6 +17,8 @@ from app.config.settings import settings
 from app.database.models import JobAssessment
 from app.database.repositories import JobRepository
 from app.database.session import SessionLocal
+
+logger = logging.getLogger(__name__)
 
 
 def _assess_and_store(
@@ -37,6 +40,10 @@ def _assess_and_store(
                 )
         return job, result, None
     except Exception as error:
+        logger.exception(
+            "Assessment failed for job_id=%s",
+            job.get("job_id"),
+        )
         return job, None, error
     finally:
         increment_completed_jobs()
@@ -51,6 +58,7 @@ def filter_and_assess_jobs() -> dict[str, int]:
     with SessionLocal() as session:
         jobs = JobRepository(session).get_unassessed_jobs()
 
+    logger.info("Starting job assessment for %d unassessed jobs", len(jobs))
     assessed = reviewed = failed = 0
     review_queue: list[tuple[dict[str, Any], Any]] = []
     total_jobs = len(jobs)
@@ -78,6 +86,8 @@ def filter_and_assess_jobs() -> dict[str, int]:
 
     print()
     reviewed = len(review_queue)
+    if review_queue:
+        logger.info("Collected %d jobs for user review", reviewed)
     for job, result in review_queue:
         print(f"\nJob: {job['title']}")
         if job.get("company_name"):
@@ -97,6 +107,11 @@ def filter_and_assess_jobs() -> dict[str, int]:
                     reason=f"{result.reason}\nUser selected: {decision}.",
                 )
             )
+        logger.info(
+            "User resolved review for job_id=%s with decision=%s",
+            job["job_id"],
+            decision,
+        )
         assessed += 1
 
     summary = {
@@ -109,5 +124,12 @@ def filter_and_assess_jobs() -> dict[str, int]:
         "Filtering complete: "
         f"assessed {assessed} jobs, asked the user about {reviewed}, "
         f"and failed to assess {failed}."
+    )
+    logger.info(
+        "Job assessment finished: found=%d assessed=%d reviewed=%d failed=%d",
+        summary["found"],
+        summary["assessed"],
+        summary["reviewed"],
+        summary["failed"],
     )
     return summary
