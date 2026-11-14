@@ -9,9 +9,9 @@ logger = logging.getLogger(__name__)
 
 def main() -> None:
     logger.info("Application started")
-    from app.workflows.nodes.filter_and_assess_jobs import filter_and_assess_jobs
+    from app.workflows.graph import workflow
 
-    filter_and_assess_jobs()
+    workflow.invoke({"info": None})
     logger.info("Application finished")
     
 if __name__ == "__main__":

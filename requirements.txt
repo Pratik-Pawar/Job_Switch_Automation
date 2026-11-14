@@ -6,3 +6,5 @@ sqlalchemy
 pypdf
 pydantic-settings
 langchain-openai
+langgraph
+grandalf
