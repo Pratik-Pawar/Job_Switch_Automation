@@ -1,70 +1,88 @@
 # Current Implementation: Implemented and Remaining
 
-This document describes the code that currently runs, separately from the complete product plan in [`01-project-overview.md`](01-project-overview.md) and [`02-architecture.md`](02-architecture.md). It is an implementation snapshot; update it when runtime behavior changes.
+This document describes behavior supported by the current code, separately from the complete product plan in [`01-project-overview.md`](01-project-overview.md) and [`02-architecture.md`](02-architecture.md). Treat code as evidence of runtime behavior; several design documents describe planned behavior rather than a runnable end-to-end workflow.
 
 ## Implemented
 
-### Application startup and settings
+### Startup and settings
 
-- Run the collector from the repository root with `python -m app`.
-- `app/__main__.py` initializes the SQLite database before importing and running the collector.
-- Settings are validated with Pydantic Settings. `NAUKRI_JOB_SEARCH_STRING` is required; the search experience and location are optional.
-- `NAUKRI_MAX_JOB_FETCH` sets the maximum number of unique job records collected in one run (default: 20).
-- Browser settings include browser type, headless mode, action timeout, and navigation timeout. Defaults are visible Chromium, 10 seconds, and 60 seconds respectively.
-- `BROWSER_ARGS` is required and accepts comma-separated browser launch arguments; an empty value means no extra arguments.
-- `BROWSER_USER_AGENT` is required and is applied to each new Playwright browser context.
-- Browser action delay bounds default to `BROWSER_ACTION_DELAY_MIN_MS=1500` and `BROWSER_ACTION_DELAY_MAX_MS=5000`; the maximum must be greater than or equal to the minimum.
+- Run the current entry point from the repository root with `python -m app`.
+- `app/__main__.py` currently invokes `filter_and_assess_jobs()`. It imports `initialize_database`, the browser opener, and the resume parser, but does not call them. The collector is implemented separately and is not called by this entry point.
+- Settings are loaded and validated by Pydantic Settings in `app/config/settings.py`. `NAUKRI_JOB_SEARCH_STRING`, `LLM_API_KEY`, `BROWSER_ARGS`, and `BROWSER_USER_AGENT` are required by the settings model even when running the assessment entry point. Search experience/location are optional; the fetch limit defaults to 20; assessment workers default to 5.
+- `LLM_MODEL` defaults to `google_genai:gemini-3.1-flash-lite`. `LLM_MODEL_KWARGS` is a JSON object passed to both the job-filter model and the resume-parser model. The settings validator reserves `model` and `api_key` for their dedicated settings.
+- Browser settings include browser type, headless mode, configured launch arguments, user agent, action-delay bounds, and default/navigation timeouts. The defaults are visible Chromium, 1.5–5 seconds of random delay, 10 seconds, and 60 seconds respectively.
 
-### Naukri search and collection flow
+### Job filtering and assessment
 
-1. Open Naukri's job-search page and submit the configured keyword, optional experience, and optional location.
-2. Read each result card's title and URL, company and company URL, rating/reviews, experience, locations, salary, description snippet, skills, and posting label.
-3. Visit job detail pages and read the title, company, company URL, header experience and location, description, structured role/industry/department/employment details, education, and key skills.
-4. Follow result pagination until the configured fetch limit is reached or no further results are available. Pagination waits for the destination path because Naukri's link may omit the search query parameters that remain in the browser URL.
-5. Pause two seconds between detail-page fetches, then save collected records in a database transaction.
+- `app/workflows/nodes/filter_and_assess_jobs.py` queries for jobs that have no row in `job_assessments`, then assesses them concurrently using the configured worker count.
+- Each worker serializes the selected job fields to JSON and calls `filter_job()`. Direct `apply` and `skip` results are stored in individual database transactions with `decision_source="llm"`. Worker failures are reported and counted; they do not stop other workers.
+- Workers only queue `review` results. After the worker pool finishes, the workflow presents queued jobs and their reasons to the terminal one by one. The user's `apply`/`skip` choice is stored with `decision_source="user"`.
+- A thread-safe progress counter tracks completed worker assessments. The workflow returns counts for found, assessed, reviewed, and failed jobs.
+- `app/ai/job_filter.py` reads criteria from `JOB_FILTER_CRITERIA_PATH` (default `data/user_data/job_filter_criteria.md`). The human message contains the criteria followed by the job details in a fenced JSON block. The system prompt treats the criteria as decision rules and job JSON as untrusted evidence, and defines when `apply`, `skip`, or `review` should be returned.
+- The filter uses LangChain structured output with strict mode and includes the raw response. If the parsed result is unavailable, it attempts to validate tool-call arguments or raw JSON text, including JSON enclosed in a Markdown fence. This is output validation/recovery, not a retry policy for failed model/API requests.
+- `JobFilterOutput` accepts only `apply`, `skip`, or `review` and includes a reason. The database stores only final `apply`/`skip` decisions; a `review` is resolved by the user before it is persisted.
 
-The workflow keeps a per-run set of URLs to avoid processing the same result twice. A detail-page timeout or other individual fetch failure is recorded as a partial result; results collected in the run are still saved.
+### Resume text extraction and parsing
 
-### Parsing and walk-in handling
+- `app/ai/resume_text_extractor.py` extracts selectable text from the configured PDF using pypdf. It does not perform OCR and reports missing or textless PDFs as errors.
+- `app/ai/resume_parser.py` can send extracted text to the configured LLM with structured `Resume` output and write the result as YAML to `parsed_resuma.yaml` (the current configured filename contains this spelling). This function is not called by the current entry point, and parsed resume data is not used by job filtering.
 
-- Experience text is normalized into minimum/maximum years, including ranges, `+` requirements, single values, and fresher listings.
-- Salary text is retained and parsed into amounts, currency, and period where recognized. Lakh/crore amounts are normalized to INR base units.
-- Relative posting labels are retained and converted into approximate UTC timestamps; they are not exact posting timestamps.
-- Work mode is populated only when explicit supported wording is found.
-- Listings marked as walk-in drives are identified from the title or detail header. Their experience is read from the dedicated detail-page header field rather than interpreting the walk-in event date as years of experience.
+### Naukri collection workflow
+
+The collector is implemented as a separate workflow in `app/workflows/nodes/search_and_fetch_jobs.py`; it is not the current `python -m app` action.
+
+1. It opens Naukri's search page and submits the configured keywords and optional experience/location filters.
+2. It extracts listing-card information, visits job detail pages, and collects descriptions and structured listing fields.
+3. It paginates while looking for unique job URLs, up to `NAUKRI_MAX_JOB_FETCH` (default 20). It waits two seconds between detail-page fetches, in addition to configured randomized browser-action delays.
+4. Individual detail-page failures are retained as partial records; successful and partial records collected during the run are persisted together after collection.
+5. CAPTCHA, access-block, and security-warning markers stop the protected collection workflow rather than attempting to bypass them.
+
+Experience, salary, relative posting time, work mode, and walk-in listings are normalized by `app/platforms/naukri/job_data_parser.py`. Relative posting timestamps are approximate. Existing job URLs are not inserted again; only selected normalized fields are refreshed. See [`04-database-schema.md`](04-database-schema.md) for the refresh-field list and limitations.
 
 ### Database and browser lifecycle
 
-- SQLAlchemy stores jobs in `data/database.db`; the `jobs` model is in `app/database/models/job.py`.
-- Startup creates the database directory and missing tables. It does not replace existing database files or alter existing tables.
-- New URLs are inserted once. Existing URLs refresh selected normalized fields only; the full list of fields and refresh limitations are described in [`04-database-schema.md`](04-database-schema.md).
-- The browser manager creates a new context for a run, applies configured timeouts, and closes the browser when finished. It writes a Playwright trace under `logs/trace/`.
+- SQLAlchemy defines `jobs` and `job_assessments` in `app/database/models/`. `job_url` is unique. Each job has at most one latest assessment, constrained to `apply`/`skip` and source `llm`/`user`.
+- `JobRepository` inserts jobs and fetches filtering-relevant fields for jobs without an assessment. Assessment writes are performed by the filtering workflow through SQLAlchemy sessions.
+- `initialize_database()` creates the database directory and missing tables via `create_all()`, but the current entry point does not call it. There is no migration system; `create_all()` does not add missing columns to existing tables.
+- `open_browser_page()` creates a fresh browser context, applies the configured user agent and timeouts, and writes a Playwright trace under `logs/trace/`. The current filter workflow does not open a browser.
+
+### Naukri page-object support
+
+- Page objects exist for search, result listings, job details, application Q&A controls, and application confirmation. `LocatorSpec` pairs live Playwright locators with descriptive metadata; it does not self-repair locators.
+- `JobDetailPage` can identify whether the current job header exposes direct Apply, Apply on company site, or already-applied status, and can inspect an exposed external destination without clicking it.
+- Q&A and confirmation page objects provide locator/read helpers for text, date, radio, checkbox, and success-confirmation states.
+- These page objects do not constitute an end-to-end job-application workflow. The current application does not submit applications or answer application questions.
 
 ## Not yet implemented
 
-- A menu-driven CLI or separate user-selectable workflow actions; current startup always runs the collector.
-- Persistent browser authentication state or a pause that lets the user sign in before the workflow proceeds.
-- Search recommendations or job sources beyond Naukri search results.
-- AI/LLM-based profile matching, scoring, filtering, or ranking.
-- Profile-template or resume ingestion and use.
-- Applying to jobs, answering application questions, or a reusable question bank.
-- Assessment/application database tables, run history, or resumable workflow checkpoints.
-- Automated test suite and report generation.
-- Database migration/upgrade support for existing tables whose schema differs from the current SQLAlchemy model.
+- A menu-driven CLI or a user-selectable action to run collection versus assessment; the current entry point runs assessment only.
+- Calling `initialize_database()` from the entry point before assessment. The current assessment path expects the database and required tables to already exist.
+- Automatic collection followed by assessment as one orchestrated workflow.
+- Persistent browser authentication or a manual sign-in pause; the browser manager creates a fresh context.
+- Job search sources beyond Naukri search results and recommendation collection.
+- Profile-based matching, deterministic ranking/scoring, and use of parsed resume data in filtering or ranking.
+- End-to-end application orchestration, user authorization/confirmation flow for selected jobs, an application question bank, and application outcome persistence.
+- Workflow history, resumable checkpoints, generated reports, and an automated test suite.
+- A retry policy for LLM/API failures and database migrations for existing schemas.
 
 ## Code map
 
 | Area | Current responsibility |
 |---|---|
-| `app/__main__.py` | Startup database initialization and collector invocation. |
-| `app/config/settings.py` | Validated search, browser, and timeout configuration. |
-| `app/browser/manager.py` | Playwright launch, fresh context, timeout setup, and trace output. |
-| `app/platforms/naukri/pages/search_page.py` | Search form interaction. |
-| `app/platforms/naukri/pages/job_listing_page.py` | Result-card extraction and pagination controls. |
-| `app/platforms/naukri/pages/job_detail_page.py` | Job detail page extraction. |
-| `app/platforms/naukri/job_data_parser.py` | Experience, salary, posting time, work mode, and walk-in parsing. |
-| `app/workflows/nodes/search_and_fetch_jobs.py` | Collection orchestration and persistence of new/updated jobs. |
-| `app/database/models/job.py` | SQLAlchemy `jobs` table model. |
-| `app/database/session.py` and `app/database/repositories/` | SQLite engine/session setup and job insertion. |
+| `app/__main__.py` | Current executable entry point; invokes job assessment. |
+| `app/config/settings.py` | Search, database, resume, criteria, LLM, worker, and browser settings and validation. |
+| `app/workflows/nodes/filter_and_assess_jobs.py` | Parallel assessment, delayed sequential user review, and assessment persistence. |
+| `app/ai/job_filter.py` | Criteria/job prompt assembly, structured LLM call, and response validation/recovery. |
+| `app/ai/prompts/job_filter_prompt.py` | Job-filter system prompt and trust/decision instructions. |
+| `app/schemas/job_filter_output.py` | Validated job-filter decision and reason schema. |
+| `app/ai/resume_text_extractor.py` | Selectable PDF text extraction. |
+| `app/ai/resume_parser.py` | Optional LLM resume parsing and YAML output; not called at startup. |
+| `app/cli/progress.py` and `app/cli/inputs.py` | Thread-safe progress rendering and reusable terminal input helpers. |
+| `app/workflows/nodes/search_and_fetch_jobs.py` | Separate Naukri search, pagination, detail fetching, and job persistence workflow. |
+| `app/platforms/naukri/pages/` | Search/listing/detail and application-state page objects. |
+| `app/platforms/naukri/job_data_parser.py` | Experience, salary, posting-time, work-mode, and walk-in parsing. |
+| `app/browser/manager.py` and `app/browser/action_delay.py` | Browser lifecycle, tracing, and randomized action pauses. |
+| `app/database/models/` | SQLAlchemy job and latest-assessment models. |
+| `app/database/session.py` and `app/database/repositories/` | SQLite engine/session setup, table initialization helper, and job queries/insertion. |
 
-`app/cli/inputs.py` contains reusable input-validation helpers but is not used by the current application entry point. AI and shared-schema packages are reserved scaffolding. The requirements list contains packages for planned capabilities that are not currently called by the collector.
+The broader product goals and planned workflows remain in [`01-project-overview.md`](01-project-overview.md) and [`02-architecture.md`](02-architecture.md). Filtering/ranking proposals remain in [`06-filtering-and-ranking.md`](06-filtering-and-ranking.md); they are not a specification of implemented ranking behavior.
