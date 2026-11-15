@@ -165,7 +165,10 @@ class JobApplicationQnaPage:
             date_day.or_(radio).or_(checkbox_label).or_(text_input)
         )
         try:
-            response_control.wait_for(state="visible", timeout=10_000)
+            # Naukri can leave its generic editor visible alongside choice
+            # labels. Wait on one matching control instead of requiring the
+            # union locator to resolve to exactly one element.
+            response_control.first.wait_for(state="visible", timeout=10_000)
         except PlaywrightTimeoutError:
             return None
 

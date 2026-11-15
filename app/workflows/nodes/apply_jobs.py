@@ -4,11 +4,10 @@ import logging
 from typing import Any
 
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError, expect
-from sqlalchemy import select
 
 from app.browser.manager import open_browser_page
 from app.cli.inputs import get_non_empty_text, get_option
-from app.database.models import Job, JobAssessment
+from app.database.repositories import ApplicationRepository
 from app.database.session import SessionLocal
 from app.platforms.naukri.pages.job_application_confirmation_page import (
     JobApplicationConfirmationPage,
@@ -26,34 +25,48 @@ logger = logging.getLogger(__name__)
 
 def _approved_jobs() -> list[dict[str, Any]]:
     """Read jobs whose latest assessment explicitly says apply."""
-    statement = (
-        select(Job.id, Job.job_url, Job.title, Job.company_name)
-        .join(JobAssessment, JobAssessment.job_id == Job.id)
-        .where(JobAssessment.decision == "apply")
-        .order_by(Job.id)
-    )
     with SessionLocal() as session:
-        return [dict(row) for row in session.execute(statement).mappings().all()]
+        return ApplicationRepository(session).get_approved_jobs()
+
+
+def _record_application(
+    job_id: int,
+    status: str,
+    responses: list[dict[str, Any]] | None = None,
+) -> bool:
+    """Persist an application and its responses in one repository transaction."""
+    try:
+        with SessionLocal.begin() as session:
+            ApplicationRepository(session).record_application(
+                job_id=job_id,
+                status=status,
+                responses=responses,
+            )
+    except Exception:
+        logger.exception("Could not persist application outcome for job_id=%s", job_id)
+        return False
+    return True
 
 
 def _answer_current_question(
     qna: JobApplicationQnaPage,
     question: str | None = None,
-) -> bool:
-    """Collect and submit one answer; return false when its control is unclear."""
+) -> dict[str, Any] | None:
+    """Collect and submit one answer; return None when its control is unclear."""
     question = question if question is not None else qna.get_current_question()
     if not question:
         print("No readable application question; stopping this listing.")
-        return False
+        return None
 
     print(f"\nApplication question: {question}")
     control_type = qna.get_visible_input_type()
+    answer: str | None = None
     if control_type == "text":
         answer = get_non_empty_text("Enter your answer (no answer will be inferred):")
         qna.answer_input.locator.fill(answer)
         if qna.answer_input.locator.inner_text().strip() != answer:
             print("Could not verify the entered answer; not saving it.")
-            return False
+            return None
     elif control_type == "date":
         values = [
             get_non_empty_text("Enter date of birth day (DD):"),
@@ -72,7 +85,8 @@ def _answer_current_question(
             for field, value in zip(fields, values)
         ):
             print("Could not verify all date fields; not saving the response.")
-            return False
+            return None
+        answer = "/".join(values)
     elif control_type == "radio":
         qna.radio_choices.locator.last.wait_for(
             state="visible",
@@ -85,22 +99,35 @@ def _answer_current_question(
                 options.append(value)
         if not options:
             print("No readable radio options; stopping this listing.")
-            return False
+            return None
         answer = get_option("Choose the answer you want to submit:", options)
-        # Match the user's exact selection to an actual radio input value.
-        choice = qna.radio_choices.locator.locator(
+        # Find the selected radio directly under the drawer; searching below
+        # the radio-input locator would look for a child of an input element.
+        choice = qna.drawer.locator.locator(
+            "input[type='radio'][name='radio-button']"
             f"[value={_css_string(answer)}]"
         )
-        choice.first.wait_for(state="attached", timeout=5_000)
+        choice.wait_for(state="attached", timeout=5_000)
         if choice.count() != 1:
             print("Could not uniquely identify the selected radio option.")
-            return False
-        choice.check()
+            return None
+        input_id = choice.get_attribute("id")
+        radio_label = (
+            qna.drawer.locator.locator(
+                f"label[for={_css_string(input_id)}]"
+            )
+            if input_id
+            else choice.locator("xpath=ancestor::label[1]")
+        )
+        if radio_label.count() == 1 and radio_label.is_visible():
+            radio_label.click()
+        else:
+            choice.check()
         try:
             expect(choice).to_be_checked(timeout=5_000)
         except AssertionError:
             print("Could not verify the radio selection.")
-            return False
+            return None
     elif control_type == "checkbox":
         qna.choice_labels.locator.last.wait_for(
             state="visible",
@@ -114,7 +141,7 @@ def _answer_current_question(
         ]
         if not options:
             print("No readable checkbox labels; stopping this listing.")
-            return False
+            return None
         print("Available choices: " + ", ".join(options))
         selected = get_non_empty_text(
             "Enter the exact checkbox label(s) you want to submit, separated by commas:"
@@ -122,7 +149,7 @@ def _answer_current_question(
         answers = [part.strip() for part in selected.split(",") if part.strip()]
         if not answers or any(answer not in options for answer in answers):
             print("Every answer must exactly match one of the displayed choices.")
-            return False
+            return None
         for answer in answers:
             matching_labels = [
                 label
@@ -131,28 +158,29 @@ def _answer_current_question(
             ]
             if len(matching_labels) != 1:
                 print(f"Could not uniquely identify checkbox option: {answer}")
-                return False
+                return None
             label = matching_labels[0]
             input_id = label.get_attribute("for")
-            choices = qna.checkbox_choices.locator
-            choice = (
-                choices.locator(f"#{_css_escape(input_id)}")
-                if input_id
-                else choices
+            if not input_id:
+                print(f"Could not find the checkbox associated with: {answer}")
+                return None
+            choice = qna.drawer.locator.locator(
+                f"input.mcc__checkbox[id={_css_string(input_id)}]"
             )
-            choice.first.wait_for(state="attached", timeout=5_000)
+            choice.wait_for(state="attached", timeout=5_000)
             if choice.count() != 1:
                 print(f"Could not uniquely identify checkbox option: {answer}")
-                return False
+                return None
             label.click()
             try:
                 expect(choice).to_be_checked(timeout=5_000)
             except AssertionError:
                 print(f"Could not verify checkbox selection: {answer}")
-                return False
+                return None
+        answer = ", ".join(answers)
     else:
         print("Unsupported or unclear application control; stopping this listing.")
-        return False
+        return None
 
     save = qna.save_button.locator
     try:
@@ -160,22 +188,21 @@ def _answer_current_question(
         expect(save).to_be_enabled(timeout=10_000)
     except (PlaywrightTimeoutError, AssertionError):
         print("The Q&A save control is unavailable; stopping this listing.")
-        return False
+        return None
     save.click()
-    return True
+    if answer is None:
+        return None
+    return {
+        "question": question,
+        "answer": answer,
+        "answer_source": "human",
+        "ai_reason": None,
+    }
 
 
 def _css_string(value: str) -> str:
     """Quote a string as a CSS attribute value."""
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
-
-
-def _css_escape(value: str) -> str:
-    """Escape an element id for use in a CSS selector."""
-    return "".join(
-        f"\\{ord(char):x} " if not char.isalnum() and char not in "_-" else char
-        for char in value
-    )
 
 
 def _process_job(page, job: dict[str, Any]) -> dict[str, Any]:
@@ -192,7 +219,12 @@ def _process_job(page, job: dict[str, Any]) -> dict[str, Any]:
 
         action = detail.get_apply_action()
         if action == "already_applied":
-            return {"outcome": "already_applied", "observed_title": observed_title}
+            recorded = _record_application(job["id"], "already_applied")
+            return {
+                "outcome": "already_applied",
+                "observed_title": observed_title,
+                "recorded_in_database": recorded,
+            }
         if action == "company_site":
             external_url = detail.get_company_site_url()
             logger.info(
@@ -213,21 +245,23 @@ def _process_job(page, job: dict[str, Any]) -> dict[str, Any]:
         qna = JobApplicationQnaPage(page)
         qna.wait_until_open(timeout=10_000)
         final_acknowledgement_received = False
+        responses: list[dict[str, Any]] = []
         while qna.is_open():
             previous_question = qna.get_current_question()
             if qna.is_final_acknowledgement(previous_question):
                 final_acknowledgement_received = True
                 break
             try:
-                answer_submitted = _answer_current_question(qna, previous_question)
+                response = _answer_current_question(qna, previous_question)
             except PlaywrightTimeoutError:
-                answer_submitted = False
-            if not answer_submitted:
+                response = None
+            if response is None:
                 return {
                     "outcome": "not_submitted_needs_user_input",
                     "observed_title": observed_title,
                     "question": qna.get_current_question(),
                 }
+            responses.append(response)
             try:
                 page.wait_for_function(
                     """({drawerSelector, questionSelector, previousQuestion}) => {
@@ -255,16 +289,25 @@ def _process_job(page, job: dict[str, Any]) -> dict[str, Any]:
             _notify_user_if_blocker_comes(page)
 
         confirmation = JobApplicationConfirmationPage(page)
+        is_confirmed = confirmation.is_successful(
+            expected_job_title=observed_title,
+            timeout_ms=45_000 if final_acknowledgement_received else 10_000,
+        )
+        if not is_confirmed:
+            return {
+                "outcome": "completion_not_verified",
+                "observed_title": observed_title,
+            }
+
+        recorded = _record_application(
+            job_id=job["id"],
+            status="applied_by_app",
+            responses=responses,
+        )
         return {
-            "outcome": (
-                "applied_and_confirmed"
-                if confirmation.is_successful(
-                    expected_job_title=observed_title,
-                    timeout_ms=45_000 if final_acknowledgement_received else 10_000,
-                )
-                else "completion_not_verified"
-            ),
+            "outcome": "applied_and_confirmed",
             "observed_title": observed_title,
+            "recorded_in_database": recorded,
         }
     except UnexpectedBehaviourOccurred:
         logger.error("Stopping the apply batch because Naukri presented a blocker")
@@ -292,6 +335,11 @@ def apply_jobs_node(_state: GraphState) -> dict[str, Any]:
                 {"job_id": job["id"], "title": job["title"], **result}
             )
             print(f"Outcome: {result['outcome'].replace('_', ' ')}")
+            if result.get("recorded_in_database") is False:
+                print(
+                    "Warning: the application outcome could not be saved "
+                    "to the database."
+                )
             if result["outcome"] == "blocked_stopped":
                 break
 
