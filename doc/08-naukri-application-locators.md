@@ -1,6 +1,6 @@
 # Naukri Job Application Locators
 
-This document records observed application-related locators and the metadata used by `LocatorSpec` in `app/platforms/naukri/pages/locator_spec.py`. These are reference notes for later POM work, not implemented page-object code. Snapshot reference IDs are temporary and are intentionally not recorded.
+This document records observed application-related locators and the metadata used by `LocatorSpec` in `app/platforms/naukri/pages/locator_spec.py`. Page objects for job details, application Q&A, and confirmation now use these locator patterns in the Apply workflow. Snapshot reference IDs are temporary and are intentionally not recorded. Locator observations are not guaranteed stable as Naukri changes its UI.
 
 ## Job detail page: Apply action
 
@@ -115,7 +115,7 @@ All four selectors below were checked on the live page. Each matched one element
 
 After the answer `3 years` was entered and the Q&A drawer's **Save** control was clicked, the drawer kept the original question, added `3 years` as an answer message, and appended a new bot question: “How many years of experience do you have in Gen ai engineer?” The latest-question locator above uses `.last` so it selects this newest bot message instead of the earlier question. Re-evaluate it after each answer is saved; do not assume the number of questions or their wording is fixed.
 
-The latest question is still awaiting an answer in the current browser session. The Apply action remains in progress; no application-completion status has been observed for this listing.
+The live-session note above describes the original observation only; it does not describe a currently running application. The implementation recognizes the known “Thank you for your responses” terminal acknowledgment as the end of the Q&A sequence, then waits for portal confirmation cues. The acknowledgment alone is not proof of application success.
 
 ### Answer area and Save control (`LocatorSpec` fields)
 
@@ -192,7 +192,7 @@ Some yes/no-style questions use hidden checkbox inputs with visible labels, and 
 1. Confirm the intended job detail page and locate its top-header Apply button.
 2. Click Apply. In the observed flow, Naukri displayed a prompt asking for a resume, with **Upload Resume** and **I'll do it later** options.
 3. The job page subsequently displayed **Applied** in the top-header action area. Treat that status as confirmation; do not assume a click alone completed an application if the page still shows another required step.
-4. Some listings instead open the Q&A drawer described above. Read the latest bot question and stop for the user's answer; clicking Apply alone does not complete that flow.
-5. After a response is saved, inspect the drawer again. A new bot question may be appended after the answer; use the latest bot message and repeat only with the user's supplied answer until Naukri confirms completion.
+4. Some listings instead open the Q&A drawer described above. The implemented workflow reads the latest bot message, requests an answer in the terminal, and supports text, date-of-birth, radio, and checkbox controls. It stops that listing when a control or answer is unclear.
+5. After a response is saved, inspect the drawer again. A new bot question may be appended after the answer; repeat only with the user's supplied answer. Treat “Thank you for your responses” as a terminal acknowledgment, not a question.
 6. For a date-of-birth prompt, inspect for the three visible `DD`, `MM`, and `YYYY` inputs and fill each field separately. Verify the current question and all three field values before using the drawer's Save control. Do not use a hidden, zero-size generic answer editor.
-7. After the Q&A drawer closes, verify the main confirmation panel contains the success icon and `Applied to` followed by the intended job title.
+7. After the Q&A sequence ends, verify the main confirmation panel contains the success icon and `Applied to` followed by the intended job title. If the terminal acknowledgment appeared, the implementation allows up to 45 seconds for each confirmation cue to appear. Without all confirmation cues, report completion as unverified.

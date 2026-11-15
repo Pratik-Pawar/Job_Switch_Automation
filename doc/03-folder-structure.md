@@ -1,73 +1,86 @@
 # Project Folder Structure
 
-This document describes the current repository layout. It distinguishes implemented application code from scaffolding and runtime data.
+This document describes the current repository layout. It distinguishes
+implemented application code from planned areas and runtime data.
 
 ```text
 job_search_automation/
-├── .gitignore
 ├── AGENTS.md
 ├── README.md
 ├── requirements.txt
-├── opencode.json
 ├── app/
-│   ├── __main__.py                         # application entry point
-│   ├── ai/                                 # reserved; AI workflows not implemented
-│   │   └── prompts/
-│   ├── browser/
-│   │   └── manager.py                      # Playwright lifecycle and tracing
-│   ├── cli/
-│   │   └── inputs.py                       # reusable terminal input helpers
-│   ├── config/
-│   │   └── settings.py                     # Pydantic settings
+│   ├── __main__.py
+│   ├── ai/                                 # filtering and resume parsing
+│   ├── browser/                            # Playwright lifecycle and delays
+│   ├── cli/                                # validated input and progress
+│   ├── config/                             # Pydantic settings
 │   ├── database/
-│   │   ├── models/
-│   │   │   ├── base.py
-│   │   │   └── job.py                      # SQLAlchemy jobs table
+│   │   ├── models/                         # jobs and job assessments
 │   │   ├── repositories/
-│   │   │   └── job_repository.py
-│   │   └── session.py                      # engine, sessions, table creation
-│   ├── platforms/
-│   │   └── naukri/
-│   │       ├── job_data_parser.py           # normalized field parsing
-│   │       └── pages/
-│   │           ├── job_detail_page.py
-│   │           ├── job_listing_page.py
-│   │           ├── locator_spec.py
-│   │           └── search_page.py
-│   ├── schemas/                             # reserved; no shared schemas yet
+│   │   └── session.py
+│   ├── platforms/naukri/
+│   │   ├── job_data_parser.py
+│   │   └── pages/                          # search, listings, detail, Q&A, confirmation
+│   ├── schemas/                             # reserved
 │   └── workflows/
+│       ├── graph.py                         # menu-driven LangGraph workflow
+│       ├── state.py
 │       └── nodes/
-│           └── search_and_fetch_jobs.py     # current standalone collector
-├── data/                                   # local SQLite database/runtime data
+│           ├── apply_jobs.py
+│           ├── filter_and_assess_jobs.py
+│           ├── login_to_naukri.py
+│           ├── search_and_fetch_jobs.py
+│           └── user_action_choice.py
+├── data/                                   # local database and user data
 ├── doc/
 │   ├── 01-project-overview.md               # planned product scope
 │   ├── 02-architecture.md                   # planned target architecture
-│   ├── 03-folder-structure.md               # current repository layout
+│   ├── 03-folder-structure.md
 │   ├── 04-database-schema.md
 │   ├── 05-locator-metadata.md
-│   ├── 06-filtering-and-ranking.md           # proposed ranking system
-│   └── 07-current-implementation.md          # implemented behavior and remaining work
+│   ├── 06-filtering-and-ranking.md          # proposed ranking design
+│   ├── 07-current-implementation.md          # implemented behavior and gaps
+│   ├── 08-naukri-application-locators.md
+│   ├── 09-naukri-job-application-workflow.md
+│   └── 10-user-directed-workflow.md
 ├── logs/                                   # runtime logs and Playwright traces
-└── reports/                                # reserved for generated reports
+└── reports/                                # reserved
 ```
 
 Package `__init__.py` files are omitted above for readability.
 
 ## Implemented application areas
 
-- **`app/__main__.py`** initializes the database before importing and executing the collector.
+- **`app/__main__.py`** initializes the database and invokes the menu-driven
+  graph.
 - **`app/config/`** loads validated settings from environment configuration.
-- **`app/browser/`** launches Chromium by default (or Firefox when configured), creates a fresh browser context, applies timeouts, and saves a trace under `logs/trace/`.
-- **`app/platforms/naukri/pages/`** contains page objects for the search form, result cards/pagination, and job detail pages. `LocatorSpec` metadata describes locator intent; it is not runtime self-repair.
-- **`app/platforms/naukri/job_data_parser.py`** parses experience, salary, relative posting time, work mode, and walk-in indicators.
-- **`app/workflows/nodes/search_and_fetch_jobs.py`** contains the current single workflow: search, paginate, fetch details, and persist jobs.
-- **`app/database/`** defines the SQLite engine/session, `jobs` model, and insertion repository.
-- **`app/cli/inputs.py`** provides reusable validated terminal input functions but is not currently used by the collector entry point.
+- **`app/browser/`** manages browser contexts, optional saved authentication
+  state, timeouts, action delays, and Playwright tracing.
+- **`app/platforms/naukri/pages/`** contains page objects for search, listings,
+  job details, application Q&A, and confirmation. `LocatorSpec` metadata
+  describes locator intent; it is not runtime self-repair.
+- **`app/platforms/naukri/job_data_parser.py`** parses experience, salary,
+  relative posting time, work mode, and walk-in indicators.
+- **`app/workflows/`** routes menu actions to login, search, filtering, and
+  Apply nodes.
+- **`app/ai/`** implements LLM-based job filtering and standalone PDF resume
+  parsing. Parsed resume data is not used by the menu workflow.
+- **`app/database/`** defines the SQLite engine/session, `jobs` and
+  `job_assessments` models, and repositories.
+- **`app/cli/`** provides validated terminal input and progress display
+  helpers.
 
 ## Planned or currently unused areas
 
-`app/ai/`, `app/ai/prompts/`, and `app/schemas/` are reserved scaffolding. The current application does not use an AI service, shared Pydantic domain schemas, a menu-driven CLI, report generation, or a workflow graph. The `reports/` folder is also reserved. The project plan documents these broader intended features separately.
+`app/schemas/` and `reports/` remain reserved. Profile-based matching,
+deterministic ranking, a question bank, application-history persistence, and
+durable graph checkpointing are not implemented. The project plan documents
+these broader intended features separately.
 
 ## Runtime data and exclusions
 
-`data/database.db` is created at application startup when absent. Database files, browser traces, logs, and other local runtime data are excluded from version control. Empty runtime directories may not appear in a fresh checkout until the application creates them.
+The database defaults to `data/database.db` and is initialized at application
+startup. The saved Naukri Playwright state is stored outside the project root
+in the parent directory. Database files, browser state, traces, logs, and other
+local runtime data are excluded from version control. Empty runtime directories
+may not appear in a fresh checkout until the application creates them.

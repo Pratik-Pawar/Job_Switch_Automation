@@ -7,20 +7,22 @@ list of Naukri job-opening URLs. It covers distinguishing Naukri applications
 from external company-site applications, handling application questions, and
 verifying and reporting outcomes.
 
-This is a workflow specification, not a claim that the complete application
-workflow is implemented. The page objects in
-`app/platforms/naukri/pages/` provide locators and page-level helpers for job
-details, Q&A, and confirmation. There is not yet an end-to-end application
-orchestration workflow.
+The algorithm below is the intended per-listing safety and verification
+specification. An end-to-end Apply workflow is now implemented, but its input
+set differs: it processes every database job whose latest assessment is
+`apply`, rather than a user-supplied URL list. See
+[`07-current-implementation.md`](07-current-implementation.md) for exact
+runtime behavior and limitations.
 
 ## User control and safety rules
 
-- Process only URLs the user supplied or explicitly selected. Do not apply to
-  recommended jobs or other listings discovered along the way.
-- Applying to a job is a consequential external action. Proceed only when the
-  user has explicitly authorized the selected URLs. A direct instruction to
-  apply to a supplied list is authorization for those URLs; otherwise, ask for
-  confirmation before submitting an application.
+- In the current implementation, process only database jobs explicitly marked
+  `apply` by the latest assessment. Do not apply to recommended jobs or other
+  listings discovered along the way.
+- Applying to a job is a consequential external action. In the current
+  workflow, selecting Apply processes all database jobs marked `apply` without
+  another per-job confirmation. The user should review and approve assessment
+  decisions before choosing that menu action.
 - Do not click **Apply on company site**. Do not submit an external application
   as part of this Naukri workflow.
 - Do not invent answers. Use only accurate information supplied or approved by
@@ -99,7 +101,9 @@ For each question in the open Q&A drawer:
    for dates, verify each of the three fields.
 4. Save the response using the control scoped to the Q&A drawer.
 5. Inspect the page again. If the drawer remains open, read the newest bot
-   question and repeat this process. Do not assume the question count is fixed.
+   message and repeat this process. Do not assume the question count is fixed.
+   The implementation recognizes “Thank you for your responses” as a terminal
+   acknowledgment rather than an answerable question.
 6. If a required answer is unknown, pause that listing and ask the user rather
    than supplying an invented answer. Do not continue submitting answers until
    the user provides or approves one.
@@ -144,8 +148,12 @@ to a live listing.
   to discover a destination.
 - `JobApplicationQnaPage` exposes the Q&A drawer, latest bot message, text/date/
   radio/checkbox locators, visible choice labels, and drawer-scoped Save control.
+  `_answer_current_question()` gathers each answer from terminal input.
 - `JobApplicationConfirmationPage` reads the applied job title and checks the
   confirmation panel and success icon.
+- Following the terminal acknowledgment, Apply allows up to 45 seconds for each
+  confirmation cue. Outcomes and answers are returned to the terminal/graph
+  state only; they are not written to the database.
 - Locator observations and page-specific details are recorded in
   `doc/08-naukri-application-locators.md`. Live page structure can change; verify
   current state and locator uniqueness during implementation.

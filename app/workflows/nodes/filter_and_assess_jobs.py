@@ -17,6 +17,7 @@ from app.config.settings import settings
 from app.database.models import JobAssessment
 from app.database.repositories import JobRepository
 from app.database.session import SessionLocal
+from app.workflows.state import GraphState
 
 logger = logging.getLogger(__name__)
 
@@ -133,3 +134,8 @@ def filter_and_assess_jobs() -> dict[str, int]:
         summary["failed"],
     )
     return summary
+
+
+def filter_and_assess_jobs_node(_state: GraphState) -> dict[str, Any]:
+    """Run job filtering as a graph node and expose its summary in state."""
+    return {"info": filter_and_assess_jobs()}

@@ -1,7 +1,7 @@
 """Search Naukri, collect job details, and persist new listings.
 
-This is a standalone workflow node for now; it does not consume or update graph
-state. Search criteria come from application settings instead of CLI prompts.
+Search criteria come from application settings instead of CLI prompts. The
+module also exposes a LangGraph node wrapper for the collection operation.
 """
 
 import re
@@ -29,6 +29,7 @@ from app.platforms.naukri.job_data_parser import (
     parse_salary,
     parse_work_mode,
 )
+from app.workflows.state import GraphState
 
 
 DETAIL_PAGE_PAUSE_MS = 2_000
@@ -404,3 +405,9 @@ def search_and_fetch_jobs() -> dict[str, int]:
         updated,
     )
     return {"found": len(records), "inserted": inserted, "updated": updated}
+
+
+def search_and_fetch_jobs_node(_state: GraphState) -> dict[str, Any]:
+    """Run job collection as a graph node and place its summary in graph state."""
+    summary = search_and_fetch_jobs()
+    return {"info": {"action": "search", **summary}}

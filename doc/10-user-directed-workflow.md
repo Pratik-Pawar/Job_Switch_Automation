@@ -2,13 +2,11 @@
 
 ## Purpose and status
 
-This document describes the proposed menu-driven execution flow for the
-application. It reflects the agreed user experience for login, job collection,
-filtering, and applying. The diagram is a target design; it is not a claim that
-the complete graph or application workflow is implemented.
+This document describes the implemented menu-driven flow and notes where its
+runtime behavior is narrower than the broader product plan.
 
 The user starts the program, selects one action, and returns to the menu when
-that action finishes. The program exits only when the user selects Exit.
+that action finishes. The program exits only when the user selects Finish.
 
 ## Flow diagram
 
@@ -45,18 +43,19 @@ flowchart TD
     NEXT -->|Yes| OPEN_JOB
     NEXT -->|No| MENU
 
-    MENU -->|Exit| END([Finish])
+    MENU -->|Finish| END([Finish])
 ```
 
 ## Shared execution model
 
 1. The user starts the application from the terminal.
-2. The application displays a menu with **Log in to Naukri**, **Search and
-   gather jobs**, **Filter jobs**, **Apply to jobs**, and **Exit**.
+2. The application displays a menu with **Log into Naukri.com**, **Search and
+   gather jobs from Naukri.com**, **Filter jobs**, **Apply to jobs on Naukri.com**,
+   and **Finish**.
 3. The selected menu action determines which workflow runs. The program does
    not automatically run all four actions in sequence.
 4. When the selected action completes, the workflow returns control to the
-   menu. The user can choose another action or exit.
+   menu. The user can choose another action or Finish.
 5. Long-running actions should report their outcome and any jobs that could
    not be processed before returning to the menu.
 
@@ -137,12 +136,12 @@ receive a final decision from that failed attempt.
    job and checks whether it is already applied.
 5. For a direct Naukri application, it follows the supported application
    flow. If the portal presents a question or other required input, the
-   application pauses and asks the user in the terminal.
+    application asks the user in the terminal.
 6. The user manually supplies the answer. The application enters that answer
    into the corresponding visible portal control and verifies the value before
    submitting it. No AI is used to compose application answers.
 7. If the question or control is unclear, or the user cannot provide an
-   answer, the workflow pauses that job rather than guessing.
+   answer, the workflow stops that listing rather than guessing.
 8. The workflow continues through subsequent questions until the application
    finishes or cannot safely continue. It verifies success from the portal's
    confirmation state; clicking Apply or saving an answer alone is not
@@ -172,28 +171,25 @@ browser session:
   Durable application-attempt and response-history storage requires an
   application schema and persistence workflow; these are not currently part
   of the implemented database model.
-- **In-progress graph state:** The menu loop and durable checkpoints across
-  process restarts are not currently implemented. Until checkpointing is
+- **In-progress graph state:** Durable checkpoints across process restarts are
+  not currently implemented. Until checkpointing is
   designed, an interrupted action may need to be started again, with existing
   job records and assessments used to avoid repeating completed work where
   possible.
 
-## Current implementation gaps
+## Implementation boundaries
 
-The design above is not yet the runtime flow:
-
-- `app/__main__.py` currently invokes the filtering workflow directly; it does
-  not display this menu or loop after an action.
-- The Naukri collector exists separately, but is not currently invoked by the
-  entry point.
-- The browser manager currently creates a fresh context. Login-state saving
-  and loading from the parent directory have not been implemented.
-- The application Q&A and confirmation page objects provide locator/read
-  helpers, but there is no end-to-end apply orchestration that opens assessed
-  jobs, prompts for answers, submits them, and records application outcomes.
-- `job_assessments` stores filtering decisions. Application attempts,
-  submitted answers, and durable application outcomes do not yet have
-  implemented tables.
-- Startup currently does not call `initialize_database()`. The assessment
-  workflow therefore expects the database and required tables to already
-  exist.
+- The Apply node processes every job currently marked `apply`; it does not
+  present an additional selection step or confirmation for each job.
+- Questions are answered only with terminal input. Unknown controls or
+  unanswered questions stop that listing; no AI composes answers.
+- The known “Thank you for your responses” message ends question collection,
+  but is not considered success. The workflow waits for a confirmation panel,
+  success icon, and matching applied-job title.
+- Application results are transient graph/terminal output. There are no tables
+  for application attempts or submitted answers, and no resumable checkpoint
+  for interrupted Apply runs.
+- External company-site actions are deliberately skipped. CAPTCHA and security
+  blockers stop processing rather than being bypassed.
+- `initialize_database()` creates missing tables but does not migrate existing
+  schemas.

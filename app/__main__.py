@@ -9,6 +9,11 @@ logger = logging.getLogger(__name__)
 
 def main() -> None:
     logger.info("Application started")
+    from app.database.session import initialize_database
+
+    initialize_database()
+    logger.info("Database initialized")
+
     from app.workflows.graph import workflow
 
     workflow.invoke({"info": None})

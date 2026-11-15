@@ -2,7 +2,7 @@
 
 from urllib.parse import urljoin, urlparse
 
-from playwright.sync_api import Page
+from playwright.sync_api import Page, TimeoutError as PlaywrightTimeoutError
 
 from app.platforms.naukri.pages.locator_spec import LocatorSpec
 
@@ -13,7 +13,7 @@ class JobDetailPage:
     def __init__(self, page: Page) -> None:
         self.page = page
         self.title = LocatorSpec(
-            locator=page.locator("h1"),
+            locator=page.locator("main header h1[title]"),
             name="job_detail_title",
             description="Job title heading on the detail page",
             element_type="heading",
@@ -179,12 +179,31 @@ class JobDetailPage:
         }
 
     def get_apply_action(self) -> str | None:
-        """Identify the current job's apply action without activating it."""
-        if self.apply_button.locator.count():
+        """Wait for and identify the current job's header application action."""
+        action_state = (
+            self.apply_button.locator
+            .or_(self.company_site_apply_button.locator)
+            .or_(self.application_status.locator)
+        )
+        try:
+            action_state.wait_for(state="visible", timeout=10_000)
+        except PlaywrightTimeoutError:
+            return None
+
+        if (
+            self.apply_button.locator.count()
+            and self.apply_button.locator.first.is_visible()
+        ):
             return "apply"
-        if self.company_site_apply_button.locator.count():
+        if (
+            self.company_site_apply_button.locator.count()
+            and self.company_site_apply_button.locator.first.is_visible()
+        ):
             return "company_site"
-        if self.application_status.locator.count():
+        if (
+            self.application_status.locator.count()
+            and self.application_status.locator.first.is_visible()
+        ):
             return "already_applied"
         return None
 

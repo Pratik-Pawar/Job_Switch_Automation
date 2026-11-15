@@ -1,6 +1,12 @@
 """Page object for Naukri's application follow-up questions."""
 
-from playwright.sync_api import Page
+import re
+
+from playwright.sync_api import (
+    Page,
+    TimeoutError as PlaywrightTimeoutError,
+    expect,
+)
 
 from app.platforms.naukri.pages.locator_spec import LocatorSpec
 
@@ -9,6 +15,10 @@ class JobApplicationQnaPage:
     """Read and interact with the question controls in the application drawer."""
 
     DRAWER_SELECTOR = "._chatBotContainer .chatbot_Drawer.chatbot_right"
+    FINAL_ACKNOWLEDGEMENT_MARKERS = (
+        "thank you for your responses",
+        "thank you for your response",
+    )
     QUESTION_SELECTOR = (
         "._chatBotContainer .chatbot_Drawer .chatbot_MessageContainer "
         ".botItem.chatbot_ListItem"
@@ -112,28 +122,64 @@ class JobApplicationQnaPage:
             ),
         )
 
+    def wait_until_open(self, timeout: int = 10_000) -> bool:
+        """Wait for the Q&A drawer to become visible, if this flow uses it."""
+        try:
+            self.drawer.locator.wait_for(state="visible", timeout=timeout)
+        except PlaywrightTimeoutError:
+            return False
+        return True
+
     def is_open(self) -> bool:
-        """Return whether the application Q&A drawer is currently visible."""
-        return self.drawer.locator.count() > 0 and self.drawer.locator.is_visible()
+        """Return whether the drawer is visible after its state has been awaited."""
+        return self.drawer.locator.is_visible()
 
     def get_current_question(self) -> str:
-        """Return the latest bot question, or an empty string if none is present."""
+        """Wait for the latest bot message to become visible and contain text."""
         question = self.current_question.locator
-        return question.inner_text().strip() if question.count() else ""
+        try:
+            question.wait_for(state="visible", timeout=10_000)
+            expect(question).to_have_text(re.compile(r"\S"), timeout=30_000)
+        except (PlaywrightTimeoutError, AssertionError):
+            return ""
+        return question.inner_text().strip()
+
+    def is_final_acknowledgement(self, message: str) -> bool:
+        """Identify Naukri's terminal response message, not an answerable question."""
+        normalized_message = " ".join(message.casefold().split())
+        return any(
+            marker in normalized_message
+            for marker in self.FINAL_ACKNOWLEDGEMENT_MARKERS
+        )
 
     def get_visible_input_type(self) -> str | None:
-        """Identify the visible response control type for the current question."""
+        """Wait for a response control, then identify its visible type."""
         if not self.is_open():
             return None
-        if any(
-            field.locator.count() and field.locator.is_visible()
-            for field in (self.date_day, self.date_month, self.date_year)
-        ):
+
+        date_day = self.date_day.locator
+        radio = self.radio_choices.locator.first
+        checkbox_label = self.choice_labels.locator.first
+        text_input = self.answer_input.locator
+        response_control = (
+            date_day.or_(radio).or_(checkbox_label).or_(text_input)
+        )
+        try:
+            response_control.wait_for(state="visible", timeout=10_000)
+        except PlaywrightTimeoutError:
+            return None
+
+        if date_day.is_visible():
+            for field in (self.date_month, self.date_year):
+                try:
+                    field.locator.wait_for(state="visible", timeout=3_000)
+                except PlaywrightTimeoutError:
+                    return None
             return "date"
-        if self.radio_choices.locator.count():
+        if radio.is_visible():
             return "radio"
-        if self.checkbox_choices.locator.count():
+        if checkbox_label.is_visible():
             return "checkbox"
-        if self.answer_input.locator.count() and self.answer_input.locator.is_visible():
+        if text_input.is_visible():
             return "text"
         return None

@@ -19,7 +19,7 @@ erDiagram
     APPLICATIONS ||--o{ APPLICATION_RESPONSES : records
 ```
 
-The diagram includes both implemented tables and planned application tables. Each job has at most one current assessment; reassessment replaces that row. The question bank file and workflow checkpointing are planned, not implemented.
+The diagram includes both implemented tables and planned application tables. Each job has at most one current assessment; reassessment replaces that row. The question bank file and workflow checkpointing are planned, not implemented. Apply currently reads approved jobs but does not persist application attempts or responses.
 
 ## `jobs` table
 
@@ -102,7 +102,7 @@ The question bank remains a separate human-readable file that the user can edit 
 
 ## Current database initialization and limitations
 
-- `app/__main__.py` calls `initialize_database()` before running the collector.
+- `app/__main__.py` calls `initialize_database()` before invoking the menu-driven workflow.
 - `initialize_database()` creates the database directory and missing tables with SQLAlchemy `create_all()`. It does not drop, replace, or alter existing tables.
 - There is no migration system. A fresh database receives the current model columns, but an existing table missing a newly added column is not upgraded automatically.
 - The implemented `jobs` and `job_assessments` tables are defined in `app/database/models/`. The application and response entities below remain planned and are not created at startup.

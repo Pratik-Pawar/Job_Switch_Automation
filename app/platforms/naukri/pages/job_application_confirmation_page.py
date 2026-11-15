@@ -2,7 +2,7 @@
 
 import re
 
-from playwright.sync_api import Page
+from playwright.sync_api import Page, TimeoutError as PlaywrightTimeoutError
 
 from app.platforms.naukri.pages.locator_spec import LocatorSpec
 
@@ -33,21 +33,51 @@ class JobApplicationConfirmationPage:
                 "panel, alongside the Applied to job-title message."
             ),
         )
+        self.applied_message = LocatorSpec(
+            locator=self.panel.locator.get_by_text(
+                re.compile(r'Applied to\s+["“].+?["”]')
+            ),
+            name="job_application_applied_message",
+            description="Message identifying the job confirmed as applied",
+            element_type="confirmation text",
+            identity=(
+                "The non-empty Applied to message inside the main application "
+                "confirmation panel, including the title of the applied job."
+            ),
+        )
 
     def get_applied_job_title(self) -> str | None:
-        """Return the title from the panel's Applied to message, if present."""
-        if not self.panel.locator.count():
+        """Wait for and return the title from the Applied to message."""
+        try:
+            self.panel.locator.wait_for(state="visible", timeout=10_000)
+            self.applied_message.locator.first.wait_for(
+                state="visible",
+                timeout=10_000,
+            )
+        except PlaywrightTimeoutError:
             return None
         text = self.panel.locator.inner_text().strip()
         match = re.search(r'Applied to\s+["“](.+?)["”](?:\s|$)', text)
         return match.group(1).strip() if match else None
 
-    def is_successful(self, expected_job_title: str | None = None) -> bool:
-        """Require panel, success icon, and Applied to title to confirm success."""
-        applied_title = self.get_applied_job_title()
-        if not applied_title or not self.success_icon.locator.count():
+    def is_successful(
+        self,
+        expected_job_title: str | None = None,
+        timeout_ms: int = 10_000,
+    ) -> bool:
+        """Wait for and validate the panel, success icon, and Applied to title."""
+        try:
+            self.panel.locator.wait_for(state="visible", timeout=timeout_ms)
+            self.success_icon.locator.wait_for(state="visible", timeout=timeout_ms)
+            self.applied_message.locator.first.wait_for(
+                state="visible",
+                timeout=timeout_ms,
+            )
+        except PlaywrightTimeoutError:
             return False
-        if not self.success_icon.locator.is_visible():
+
+        applied_title = self.get_applied_job_title()
+        if not applied_title:
             return False
         return (
             expected_job_title is None
