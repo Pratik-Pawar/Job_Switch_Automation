@@ -32,7 +32,6 @@ from app.platforms.naukri.job_data_parser import (
 from app.workflows.state import GraphState
 
 
-DETAIL_PAGE_PAUSE_MS = 2_000
 logger = logging.getLogger(__name__)
 
 
@@ -250,7 +249,6 @@ def search_and_fetch_jobs() -> dict[str, int]:
 
     with open_browser_page() as page:
         search_page = SearchPage(page)
-        wait_before_browser_action()
         page.goto(search_page.HOME_URL)
         _notify_user_if_blocker_comes(page)
 
@@ -330,7 +328,6 @@ def search_and_fetch_jobs() -> dict[str, int]:
                 records.append(record)
                 if len(records) >= max_jobs:
                     break
-                page.wait_for_timeout(DETAIL_PAGE_PAUSE_MS)
 
             if len(records) >= max_jobs:
                 break
